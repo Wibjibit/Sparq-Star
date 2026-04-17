@@ -1,0 +1,211 @@
+# Sparq CI — lint + test on every push and PR.
+#
+# Platform: ubuntu-24.04 (glibc-compatible with Raspberry Pi OS Bookworm).
+# No matrix — single platform, single Go version, single Rust channel. The
+# tech-stack doc pins Go 1.24 and Rust stable; we honour the helper/
+# rust-toolchain.toml pin as well so rustup picks the right channel.
+#
+# The smoke integration test (test/smoke/, //go:build smoke) runs on the
+# native amd64 helper binary — the aarch64 cross-compile is exercised only
+# by build.yml / release.yml. Running the smoke suite under qemu-user would
+# add 5-10 min of CI time for no testing gain in Phase 1.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Cancel in-flight CI on a PR when a new commit lands. `main` runs are
+  # never cancelled so we always get a green/red marker on every commit.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GO_VERSION: "1.24"
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  go-lint:
+    name: Go lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false  # golangci-lint action manages its own cache.
+
+      - name: Cache Go module downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-${{ runner.os }}-
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.62
+          args: --config=.golangci.yml --timeout=5m
+
+      - name: go mod tidy check
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+
+  go-test:
+    name: Go test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-test-${{ runner.os }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-test-${{ runner.os }}-
+
+      - name: go build (sanity, native)
+        run: go build ./...
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        env:
+          CGO_ENABLED: "0"
+        run: go test -race=false -timeout 5m -count=1 ./...
+
+  rust-lint:
+    name: Rust lint (clippy + fmt)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: helper
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (honours helper/rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            helper/target
+          key: cargo-lint-${{ runner.os }}-${{ hashFiles('helper/Cargo.lock') }}
+          restore-keys: |
+            cargo-lint-${{ runner.os }}-
+
+      - name: cargo fmt --check
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+  rust-test:
+    name: Rust test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: helper
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            helper/target
+          key: cargo-test-${{ runner.os }}-${{ hashFiles('helper/Cargo.lock') }}
+          restore-keys: |
+            cargo-test-${{ runner.os }}-
+
+      - name: cargo test
+        run: cargo test --all-features --locked
+
+  smoke:
+    name: Smoke (Go + Rust native)
+    needs: [go-test, rust-test]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-smoke-${{ runner.os }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-smoke-${{ runner.os }}-
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            helper/target
+          key: cargo-smoke-${{ runner.os }}-${{ hashFiles('helper/Cargo.lock') }}
+          restore-keys: |
+            cargo-smoke-${{ runner.os }}-
+
+      - name: Build sparq-helper (native release)
+        working-directory: helper
+        run: cargo build --release --locked
+
+      - name: Build sparq-web (native)
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" -o dist/sparq-web ./cmd/sparq-web
+
+      - name: Run smoke tests
+        if: hashFiles('test/smoke/**/*.go') != ''
+        run: |
+          go test -tags smoke ./test/smoke/... \
+            -v -count=1 \
+            -args -helper-bin=./helper/target/release/sparq-helper
+
+      - name: Smoke suite absent (skipped)
+        if: hashFiles('test/smoke/**/*.go') == ''
+        run: echo "No test/smoke/*.go yet; skipping. Agent A owns this path."

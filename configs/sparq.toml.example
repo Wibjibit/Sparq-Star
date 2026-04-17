@@ -1,0 +1,15 @@
+# Sparq web config.
+# Installed at /etc/sparq/sparq.toml. Overridable via --config.
+
+[web]
+# Loopback only by default. The .deb ships with a systemd socket unit
+# that exposes this behind a reverse proxy / LAN binding if desired.
+bind = "127.0.0.1:8080"
+
+[helper]
+# Unix-domain socket owned by root:sparq, mode 0660.
+socket = "/run/sparq/helper.sock"
+
+[log]
+# One of: debug, info, warn, error
+level = "info"

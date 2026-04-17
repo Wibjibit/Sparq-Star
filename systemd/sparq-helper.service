@@ -1,0 +1,32 @@
+[Unit]
+Description=Sparq privileged helper
+Documentation=https://github.com/Wibjibit/Sparq-Star
+Requires=sparq-helper.socket
+After=sparq-helper.socket sparq-bootprep.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/sparq-helper --socket /run/sparq/helper.sock
+Restart=on-failure
+RestartSec=2
+
+# Phase 1: err broader; tighten in Phase 6e/9 security review.
+# GPIO modem reset + NM Wi-Fi seed + atomic INI writes to /etc/* all live here.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SYS_ADMIN
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+ReadWritePaths=/etc /run /var/lib/sparq /var/log/sparq /boot/firmware
+
+[Install]
+WantedBy=multi-user.target

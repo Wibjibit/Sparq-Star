@@ -1,0 +1,62 @@
+# golangci-lint configuration for sparq-web.
+# See https://golangci-lint.run/usage/configuration/ for schema docs.
+# Keep linter selection conservative in Phase 1; Phase 9 security pass may add
+# `gosec` and `gocritic` once the codebase has stabilised.
+
+run:
+  timeout: 5m
+  tests: true
+  # Build tags enabled for smoke-tagged integration tests that live under test/smoke.
+  build-tags:
+    - smoke
+
+output:
+  formats:
+    - format: colored-line-number
+  sort-results: true
+
+linters:
+  # Explicit allow-list — disable-all avoids surprises when golangci-lint ships
+  # new linters enabled by default.
+  disable-all: true
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gofmt
+    - goimports
+
+linters-settings:
+  govet:
+    enable-all: true
+    disable:
+      # Shadow checks are noisy in idiomatic Go (err := shadowing is fine).
+      - shadow
+  gofmt:
+    simplify: true
+  goimports:
+    local-prefixes: github.com/Wibjibit/Sparq-Star
+  errcheck:
+    check-type-assertions: true
+    check-blank: false
+
+issues:
+  # Show all issues from all linters, not just the default 3-per-linter cap.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+  exclude-rules:
+    # Smoke tests intentionally exercise noisy startup paths; relax unused.
+    - path: test/smoke/
+      linters:
+        - unused
+        - errcheck
+    # Test files routinely use t.Fatal after errors — errcheck noise.
+    - path: _test\.go$
+      linters:
+        - errcheck
+
+severity:
+  default-severity: error

@@ -1,0 +1,8 @@
+[toolchain]
+# Pin the Rust toolchain for the helper crate.
+# Rust-version in Cargo.toml is 1.78 (MSRV); we build on the latest stable.
+# Stable is re-evaluated with each release; upgrade deliberately in its own PR.
+channel = "stable"
+components = ["clippy", "rustfmt"]
+targets = ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"]
+profile = "minimal"

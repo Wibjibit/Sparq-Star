@@ -1,0 +1,242 @@
+# Sparq release — tag-triggered build + GitHub Release publish.
+#
+# On `v*` tag push:
+#   1. Cross-compile arm64 binaries (identical steps to build.yml).
+#   2. Build .deb via packaging/build-deb.sh.
+#   3. Compute SHA256SUMS over the .deb and the binaries.
+#   4. Optionally sign SHA256SUMS + .deb with minisign (stub until the
+#      MINISIGN_SECRET_KEY secret is provisioned — logs and continues).
+#   5. Create GitHub Release and attach all artefacts.
+#
+# The build steps are intentionally duplicated with build.yml rather than
+# factored to a reusable workflow — tag-driven builds need fetch-depth: 0 for
+# `git describe --exact-match`, and the packaging job here needs write
+# permissions that build.yml must never have. Keeping them separate keeps
+# the permission model legible.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.24"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-arm64:
+    name: Cross-compile arm64 (release)
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version from tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved VERSION=${VERSION} from TAG=${TAG}"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install Rust toolchain with aarch64 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+
+      - name: Install aarch64 cross linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-release-${{ runner.os }}-arm64-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-release-${{ runner.os }}-arm64-
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            helper/target
+          key: cargo-release-${{ runner.os }}-arm64-${{ hashFiles('helper/Cargo.lock') }}
+          restore-keys: |
+            cargo-release-${{ runner.os }}-arm64-
+
+      - name: Build sparq-web (arm64, static)
+        env:
+          GOOS: linux
+          GOARCH: arm64
+          CGO_ENABLED: "0"
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          go build \
+            -trimpath \
+            -ldflags="-s -w -X github.com/Wibjibit/Sparq-Star/internal/version.Version=${VERSION}" \
+            -o dist/sparq-web \
+            ./cmd/sparq-web
+
+      - name: Build sparq-helper (arm64, release)
+        working-directory: helper
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          RUSTFLAGS: "-C strip=symbols"
+        run: |
+          cargo build --release --locked --target aarch64-unknown-linux-gnu
+          mkdir -p ../dist
+          cp target/aarch64-unknown-linux-gnu/release/sparq-helper ../dist/sparq-helper
+
+      - name: Upload binary artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparq-binaries-arm64
+          path: |
+            dist/sparq-web
+            dist/sparq-helper
+          if-no-files-found: error
+          retention-days: 7
+
+  package-deb:
+    name: Package .deb
+    needs: build-arm64
+    runs-on: ubuntu-24.04
+    outputs:
+      deb_name: ${{ steps.deb.outputs.deb_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download binary artefacts
+        uses: actions/download-artifact@v4
+        with:
+          name: sparq-binaries-arm64
+          path: dist
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev lintian
+
+      - name: Build .deb via packaging/build-deb.sh
+        env:
+          SPARQ_VERSION: ${{ needs.build-arm64.outputs.version }}
+          SPARQ_ARCH: arm64
+        run: |
+          if [ ! -x packaging/build-deb.sh ]; then
+            echo "::error::packaging/build-deb.sh missing or not executable (Agent D owns this file)."
+            exit 1
+          fi
+          ./packaging/build-deb.sh
+
+      - name: Identify .deb filename
+        id: deb
+        run: |
+          DEB="$(ls dist/sparq_*_arm64.deb | head -n1)"
+          echo "deb_name=$(basename "${DEB}")" >> "$GITHUB_OUTPUT"
+
+      - name: Lintian (warnings only)
+        run: |
+          lintian --no-tag-display-limit "dist/${{ steps.deb.outputs.deb_name }}" || true
+
+      - name: Upload .deb artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparq-deb
+          path: dist/sparq_*_arm64.deb
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-arm64, package-deb]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # Required for softprops/action-gh-release to upload.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: sparq-binaries-arm64
+          path: dist
+
+      - name: Download .deb
+        uses: actions/download-artifact@v4
+        with:
+          name: sparq-deb
+          path: dist
+
+      - name: Compute SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum sparq-web sparq-helper sparq_*_arm64.deb > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Sign with minisign (if key provisioned)
+        # Guarded no-op until MINISIGN_SECRET_KEY + MINISIGN_PASSWORD are
+        # provisioned as repository secrets. Once they are, this step signs
+        # SHA256SUMS and the .deb, producing .minisig attachments.
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+        if: ${{ env.MINISIGN_SECRET_KEY != '' }}
+        working-directory: dist
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends minisign
+          printf '%s\n' "${MINISIGN_SECRET_KEY}" > /tmp/minisign.key
+          chmod 600 /tmp/minisign.key
+          DEB="$(ls sparq_*_arm64.deb | head -n1)"
+          echo "${MINISIGN_PASSWORD}" | minisign -Sm SHA256SUMS -s /tmp/minisign.key
+          echo "${MINISIGN_PASSWORD}" | minisign -Sm "${DEB}" -s /tmp/minisign.key
+          shred -u /tmp/minisign.key
+          ls -la *.minisig
+
+      - name: Announce minisign stub status
+        if: ${{ env.MINISIGN_SECRET_KEY == '' }}
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          echo "::notice::MINISIGN_SECRET_KEY secret not set — skipping signing."
+          echo "::notice::Real signing activates once the secret is provisioned."
+
+      - name: List release artefacts
+        run: ls -la dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/sparq-web
+            dist/sparq-helper
+            dist/sparq_*_arm64.deb
+            dist/SHA256SUMS
+            dist/*.minisig

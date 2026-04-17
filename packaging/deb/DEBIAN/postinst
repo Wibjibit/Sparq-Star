@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+    configure)
+        # /run/sparq is tmpfs-backed at runtime via the .socket unit's DirectoryMode,
+        # but /var/lib/sparq and /etc/sparq are persistent and must exist with the
+        # correct mode before either daemon touches them.
+        mkdir -p /var/lib/sparq
+        chown sparq:sparq /var/lib/sparq
+        chmod 0750 /var/lib/sparq
+
+        mkdir -p /var/log/sparq
+        chown root:adm /var/log/sparq
+        chmod 0750 /var/log/sparq
+
+        mkdir -p /etc/sparq
+        chmod 0755 /etc/sparq
+
+        if [ ! -e /etc/sparq/sparq.toml ] && [ -e /usr/share/sparq/sparq.toml.default ]; then
+            cp /usr/share/sparq/sparq.toml.default /etc/sparq/sparq.toml
+            chmod 0644 /etc/sparq/sparq.toml
+        fi
+
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload
+            systemctl enable sparq-bootprep.service sparq-helper.socket sparq-web.service >/dev/null 2>&1 || true
+            # Start socket + web now; bootprep is oneshot and only fires on next boot
+            # where the sentinel is absent, which is the correct semantic.
+            systemctl start sparq-helper.socket >/dev/null 2>&1 || true
+            systemctl start sparq-web.service >/dev/null 2>&1 || true
+        fi
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+esac
+
+exit 0

@@ -1,0 +1,29 @@
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/sparq-web
+/sparq-helper
+/sparq-bootprep
+
+# Build output
+dist/
+target/
+*.deb
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local config / data (should never be committed)
+/var/
+/run/
+/etc/sparq/
+*.local.toml

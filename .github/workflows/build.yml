@@ -1,0 +1,194 @@
+# Sparq build — arm64 cross-compile on main-branch pushes and manual dispatch.
+#
+# Produces the artefacts consumed by release.yml and by PR reviewers who want
+# to sideload a .deb onto a test Pi:
+#   - dist/sparq-web           (Go, static, arm64, CGO disabled)
+#   - dist/sparq-helper        (Rust, release, arm64-gnu)
+#   - dist/SHA256SUMS          (binaries)
+#   - sparq_<version>_arm64.deb
+#
+# Cross-compile strategy:
+#   - Go: native `GOOS=linux GOARCH=arm64` — zero toolchain pain because the
+#     module is pure-Go (modernc.org/sqlite).
+#   - Rust: rustup target + gcc-aarch64-linux-gnu as the linker. Simpler than
+#     running `cross` (no Docker dependency on the runner) and fast enough for
+#     a ~500-LOC helper crate.
+
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version_override:
+        description: "Override the stamped version string (optional)."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.24"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-arm64:
+    name: Cross-compile arm64
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Needed for `git describe` version stamping.
+
+      - name: Compute version string
+        id: version
+        run: |
+          if [ -n "${{ inputs.version_override }}" ]; then
+            VERSION="${{ inputs.version_override }}"
+          elif git describe --tags --exact-match 2>/dev/null; then
+            VERSION="$(git describe --tags --exact-match | sed 's/^v//')"
+          else
+            LATEST="$(git describe --tags --abbrev=0 2>/dev/null || echo '0.0.0')"
+            LATEST="${LATEST#v}"
+            DATE="$(date -u +%Y%m%d)"
+            SHORT="$(git rev-parse --short=8 HEAD)"
+            VERSION="${LATEST}+edge.${DATE}.${SHORT}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved VERSION=${VERSION}"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install Rust toolchain with aarch64 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+
+      - name: Install aarch64 cross linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-build-${{ runner.os }}-arm64-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-build-${{ runner.os }}-arm64-
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            helper/target
+          key: cargo-build-${{ runner.os }}-arm64-${{ hashFiles('helper/Cargo.lock') }}
+          restore-keys: |
+            cargo-build-${{ runner.os }}-arm64-
+
+      - name: Build sparq-web (arm64, static)
+        env:
+          GOOS: linux
+          GOARCH: arm64
+          CGO_ENABLED: "0"
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          go build \
+            -trimpath \
+            -ldflags="-s -w -X github.com/Wibjibit/Sparq-Star/internal/version.Version=${VERSION}" \
+            -o dist/sparq-web \
+            ./cmd/sparq-web
+          file dist/sparq-web
+
+      - name: Build sparq-helper (arm64, release)
+        working-directory: helper
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          RUSTFLAGS: "-C strip=symbols"
+        run: |
+          cargo build --release --locked --target aarch64-unknown-linux-gnu
+          mkdir -p ../dist
+          cp target/aarch64-unknown-linux-gnu/release/sparq-helper ../dist/sparq-helper
+          file ../dist/sparq-helper
+
+      - name: Generate SHA256SUMS (binaries)
+        working-directory: dist
+        run: |
+          sha256sum sparq-web sparq-helper > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload binary artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparq-binaries-arm64
+          path: |
+            dist/sparq-web
+            dist/sparq-helper
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  package-deb:
+    name: Package .deb
+    needs: build-arm64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download binary artefacts
+        uses: actions/download-artifact@v4
+        with:
+          name: sparq-binaries-arm64
+          path: dist
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev lintian
+
+      - name: Build .deb via packaging/build-deb.sh
+        # Contract with Agent D's packaging/build-deb.sh:
+        #   - Called from repo root.
+        #   - Reads binaries from ./dist/{sparq-web,sparq-helper}.
+        #   - Reads SPARQ_VERSION / SPARQ_ARCH from the env (namespaced so the
+        #     script is self-documenting when invoked standalone).
+        #   - Writes dist/sparq_<SPARQ_VERSION>_<SPARQ_ARCH>.deb.
+        #   - Exits non-zero on any error.
+        env:
+          SPARQ_VERSION: ${{ needs.build-arm64.outputs.version }}
+          SPARQ_ARCH: arm64
+        run: |
+          if [ ! -x packaging/build-deb.sh ]; then
+            echo "::error::packaging/build-deb.sh missing or not executable (Agent D owns this file)."
+            exit 1
+          fi
+          ./packaging/build-deb.sh
+
+      - name: Lintian sanity check (warnings only)
+        run: |
+          DEB="$(ls dist/sparq_*_arm64.deb | head -n1)"
+          echo "Lintian: ${DEB}"
+          lintian --no-tag-display-limit "${DEB}" || true
+
+      - name: Upload .deb artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparq-deb
+          path: dist/sparq_*_arm64.deb
+          if-no-files-found: error
+          retention-days: 14

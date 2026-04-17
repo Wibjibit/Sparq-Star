@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+if ! getent group sparq >/dev/null 2>&1; then
+    addgroup --system sparq
+fi
+
+if ! getent passwd sparq >/dev/null 2>&1; then
+    adduser --system --ingroup sparq \
+        --home /var/lib/sparq --shell /usr/sbin/nologin \
+        --no-create-home --gecos "Sparq daemon" sparq
+fi
+
+# Membership in adm gives read-only access to /var/log/pi-star/*.log (legacy G4KLX location).
+for grp in adm; do
+    if getent group "$grp" >/dev/null 2>&1; then
+        gpasswd -a sparq "$grp" >/dev/null || true
+    fi
+done
+
+exit 0

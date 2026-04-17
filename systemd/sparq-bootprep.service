@@ -1,0 +1,18 @@
+[Unit]
+Description=Sparq boot preparation (FS expand, NM Wi-Fi seed, modem GPIO reset)
+Documentation=https://github.com/Wibjibit/Sparq-Star
+DefaultDependencies=no
+After=sysinit.target local-fs.target systemd-remount-fs.service
+Before=NetworkManager.service sparq-helper.service sparq-web.service multi-user.target
+ConditionPathExists=!/var/lib/sparq/.bootprepped
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/sparq-helper --bootprep
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

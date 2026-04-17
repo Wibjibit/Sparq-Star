@@ -1,0 +1,30 @@
+[Unit]
+Description=Sparq web dashboard
+Documentation=https://github.com/Wibjibit/Sparq-Star
+After=network-online.target sparq-helper.socket
+Wants=sparq-helper.socket network-online.target
+
+[Service]
+Type=simple
+User=sparq
+Group=sparq
+ExecStart=/usr/bin/sparq-web --config /etc/sparq/sparq.toml
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/var/lib/sparq /var/log/sparq
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

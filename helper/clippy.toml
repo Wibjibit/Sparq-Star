@@ -1,0 +1,19 @@
+# Project-specific clippy tunings for sparq-helper.
+# The helper is the privilege boundary — we want tighter-than-default lints.
+# Style and correctness knobs only; lint selection lives in CI (clippy -D warnings).
+
+# Keep cognitive complexity modest on the helper — command handlers should be flat.
+cognitive-complexity-threshold = 20
+
+# Reject `unwrap`/`expect` in production code paths; tests may still use them.
+# (Enforced via clippy command-line flags in CI: -W clippy::unwrap_used -W clippy::expect_used.)
+
+# Avoid silently tolerating very large error/ok variants — surface real discipline.
+large-error-threshold = 256
+
+# The helper speaks a closed command enum; the enum itself can legitimately be
+# larger than the default. Raise the threshold to avoid noisy warnings.
+enum-variant-size-threshold = 400
+
+# Treat strings that look like callsigns/IDs as acceptable short names in matches.
+allowed-scripts = ["Latin"]

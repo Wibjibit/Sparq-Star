@@ -1,0 +1,13 @@
+Package: sparq
+Version: __SPARQ_VERSION__
+Architecture: __SPARQ_ARCH__
+Maintainer: Sparq Maintainers <noreply@example.com>
+Section: net
+Priority: optional
+Depends: systemd, adduser, libc6
+Recommends: network-manager
+Description: Modern dashboard for MMDVM amateur-radio hotspots
+ Sparq is a Go + Rust replacement for WPSD / Pi-Star running on
+ Raspberry Pi 4/5/500 under Raspberry Pi OS Lite Bookworm. The
+ package installs an unprivileged web binary and a root helper
+ that communicate exclusively over a group-restricted Unix socket.
