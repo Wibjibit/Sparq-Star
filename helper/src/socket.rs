@@ -134,9 +134,9 @@ mod unix_impl {
 
             let response = match serde_json::from_str::<Command>(trimmed) {
                 Ok(cmd) => {
-                    let resp = commands::dispatch(cmd.clone());
+                    let resp = commands::dispatch(cmd.clone()).await;
                     let err_text = match &resp {
-                        Response::Ok { .. } => None,
+                        Response::Ok { .. } | Response::OkWithResult { .. } => None,
                         Response::Err { error, .. } => Some(error.as_str()),
                     };
                     audit::log(cmd.name(), cmd.id(), resp.is_ok(), err_text);

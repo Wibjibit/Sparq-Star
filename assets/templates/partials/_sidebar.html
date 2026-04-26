@@ -1,0 +1,41 @@
+{{- define "partials/_sidebar.html" -}}
+<aside
+  id="sparq-sidebar"
+  x-data="{ collapsed: (localStorage.getItem('sparq-sidebar') === 'collapsed') }"
+  x-init="$watch('collapsed', v => localStorage.setItem('sparq-sidebar', v ? 'collapsed' : 'expanded'))"
+  :class="collapsed ? 'w-16' : 'w-60'"
+  class="shrink-0 border-r border-border bg-surface transition-[width] duration-150 ease-out"
+  aria-label="Primary navigation">
+  <div class="flex h-14 items-center justify-between border-b border-border px-3">
+    <a href="/" class="flex items-center gap-2 font-semibold text-text" aria-label="Sparq home">
+      {{ icon "radio-tower" "h-5 w-5 text-brand" }}
+      <span x-show="!collapsed" x-cloak>Sparq</span>
+    </a>
+    <button
+      type="button"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-2"
+      aria-label="Toggle sidebar"
+      :aria-expanded="(!collapsed).toString()"
+      @click="collapsed = !collapsed">
+      {{ icon "menu" "h-4 w-4" }}
+    </button>
+  </div>
+
+  <nav class="p-2">
+    <ul class="flex flex-col gap-1">
+      {{- $current := .NavKey -}}
+      {{- range .Nav -}}
+      <li>
+        <a href="{{ .Href }}"
+           class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-text hover:bg-surface-2 {{ if eq .Key $current }}bg-surface-2 text-brand{{ end }}"
+           {{ if eq .Key $current }}aria-current="page"{{ end }}
+           :title="collapsed ? '{{ .Label }}' : null">
+          {{ icon .Icon "h-4 w-4 shrink-0" }}
+          <span x-show="!collapsed" x-cloak>{{ .Label }}</span>
+        </a>
+      </li>
+      {{- end -}}
+    </ul>
+  </nav>
+</aside>
+{{- end -}}

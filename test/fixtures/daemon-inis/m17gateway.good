@@ -1,0 +1,32 @@
+# M17Gateway example configuration
+[General]
+Callsign=N0CALL
+Suffix=H
+RptAddress=127.0.0.1
+RptPort=17011
+LocalPort=17010
+Daemon=1
+
+[Info]
+RXFrequency=433450000
+TXFrequency=433450000
+Power=1
+Latitude=39.9
+Longitude=-104.9
+Height=10
+Name=Denver CO
+Description=Sparq M17
+URL=https://example.invalid/
+
+[Log]
+DisplayLevel=0
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=M17Gateway
+
+[Network]
+Port=17000
+HostsFile1=/usr/local/etc/M17Hosts.txt
+Startup=M17-M17_C
+HangTime=240
+Debug=0

@@ -1,0 +1,28 @@
+# Representative P25Gateway fixture for schema round-trip tests.
+[General]
+Callsign=N0CALL
+RptAddress=127.0.0.1
+RptPort=32010
+LocalPort=42020
+Daemon=1
+
+[Id Lookup]
+# Id Lookup uses the shared DMRIds database.
+Name=/usr/local/etc/DMRIds.dat
+Time=0
+
+[Log]
+DisplayLevel=1
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=P25Gateway
+
+[Network]
+Port=42010
+HostsFile1=/usr/local/etc/P25Hosts.txt
+Startup=10100
+InactivityTimeout=10
+
+[Remote Commands]
+Enable=0
+Port=6074

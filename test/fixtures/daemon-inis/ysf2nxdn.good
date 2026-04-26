@@ -1,0 +1,27 @@
+# YSF2NXDN example configuration
+[Info]
+RXFrequency=433450000
+TXFrequency=433450000
+Description=Sparq bridge
+
+[YSF Network]
+Callsign=N0CALL
+Suffix=ND
+Id=1234567
+DstAddress=127.0.0.1
+DstPort=42000
+LocalAddress=127.0.0.1
+LocalPort=42014
+EnableWiresX=1
+RemoteGateway=0
+Daemon=1
+
+[NXDN Network]
+Id=12345
+RAN=1
+ProtocolVersion=2
+Address=127.0.0.1
+Port=14020
+
+[Enabled]
+Enabled=1

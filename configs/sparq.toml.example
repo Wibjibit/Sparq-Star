@@ -13,3 +13,16 @@ socket = "/run/sparq/helper.sock"
 [log]
 # One of: debug, info, warn, error
 level = "info"
+
+[db]
+# SQLite file used by sparq-web. Leave blank to disable persistence and the
+# live-call pipeline (useful for smoke-testing the web UI with no daemons).
+path = "/var/lib/sparq/sparq.db"
+
+[mmdvm]
+# Tails /var/log/pi-star/MMDVM-YYYY-MM-DD.log and publishes calls over
+# /events/calls. Disable on dev boxes that have no daemon running by
+# setting enabled = false.
+enabled = true
+log_dir = "/var/log/pi-star"
+log_pattern = "MMDVM-2006-01-02.log"

@@ -1,0 +1,183 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-6"
+  x-data="dmrPage()"
+  x-init="init()"
+  data-csrf="{{ .CSRFToken }}">
+  <div class="flex items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">DMR</h2>
+    <span class="mode-pill mode-dmr" data-state="idle" x-bind:data-state="linkState">
+      <span class="font-mono">DMR</span>
+      <span class="uppercase tracking-wide text-[0.65rem]" x-text="linkState.toUpperCase()"></span>
+    </span>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    {{- range .Networks -}}
+    <div class="rounded-xl border border-border bg-surface p-4">
+      <div class="flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-sm font-semibold text-text">{{ . }}</span>
+          <span class="text-xs text-text-muted" x-text="networkState('{{ . }}')">idle</span>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-sm btn-primary"
+            x-on:click="toggleNetwork('{{ . }}', true)">Enable</button>
+          <button type="button" class="btn btn-sm"
+            x-on:click="toggleNetwork('{{ . }}', false)">Disable</button>
+        </div>
+      </div>
+    </div>
+    {{- end -}}
+  </div>
+
+  <div class="rounded-xl border border-border bg-surface p-4 space-y-3">
+    <h3 class="text-sm font-semibold text-text">XLX Link Manager</h3>
+    <p class="text-xs text-text-muted">Select an XLX reflector and module to link; choose None to unlink.</p>
+
+    <div class="grid gap-3 md:grid-cols-3">
+      <div>
+        <label class="text-xs text-text-muted" for="dmr-xlx-reflector">Reflector</label>
+        <select id="dmr-xlx-reflector" class="select select-sm w-full" x-model="selectedReflector">
+          <option value="">None (Unlink)</option>
+          <template x-for="r in reflectors" x-bind:key="r.id">
+            <option x-bind:value="r.id" x-text="r.name"></option>
+          </template>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-text-muted" for="dmr-xlx-module">Module</label>
+        <select id="dmr-xlx-module" class="select select-sm w-full" x-model="selectedModule">
+          <template x-for="c in modules" x-bind:key="c">
+            <option x-bind:value="c" x-text="c"></option>
+          </template>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button type="button" class="btn btn-sm btn-primary"
+          x-on:click="applyXLX()">Request change</button>
+      </div>
+    </div>
+
+    <div class="text-xs text-text-muted">
+      Status: <span class="font-mono" x-text="statusText">Waiting for live data…</span>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-border bg-surface p-4">
+    <h3 class="mb-2 text-sm font-semibold text-text">Live events</h3>
+    <ul class="space-y-1 font-mono text-xs text-text-muted" x-ref="events">
+      <template x-for="(e, i) in events" x-bind:key="i">
+        <li x-text="e"></li>
+      </template>
+      <li x-show="events.length === 0" class="text-text-subtle">No events yet.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+  function dmrPage() {
+    return {
+      linkState: "idle",
+      statusText: "Waiting for live data…",
+      reflectors: [],
+      modules: ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"],
+      selectedReflector: "",
+      selectedModule: "A",
+      netStates: {},
+      events: [],
+      csrf() {
+        return document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+      },
+      networkState(name) {
+        return this.netStates[name] || "idle";
+      },
+      async init() {
+        try {
+          const resp = await fetch("/api/v1/hostlists/XLXHosts.txt");
+          if (resp.ok) {
+            const body = await resp.json();
+            this.reflectors = (body.rows || []).map(function (r) {
+              return { id: r.id, name: r.name || r.id };
+            });
+          }
+        } catch (e) {}
+        this.subscribe();
+      },
+      subscribe() {
+        const es = new EventSource("/events/dmr");
+        const self = this;
+        es.addEventListener("status", function (ev) {
+          try {
+            const d = JSON.parse(ev.data);
+            self.statusText = d.raw || d.error || "";
+            if (d.raw) self.pushEvent("status: " + d.raw);
+          } catch (e) {}
+        });
+        es.addEventListener("link", function (ev) {
+          try {
+            const d = JSON.parse(ev.data);
+            self.linkState = "linked";
+            self.pushEvent("link → " + (d.target || "") + (d.module ? " " + d.module : ""));
+          } catch (e) {}
+        });
+        es.addEventListener("unlink", function (ev) {
+          self.linkState = "unlinked";
+          self.pushEvent("unlink");
+        });
+        es.addEventListener("connecting", function (ev) {
+          try {
+            const d = JSON.parse(ev.data);
+            self.pushEvent("connecting → " + (d.target || ""));
+          } catch (e) {}
+        });
+        es.addEventListener("disconnect", function (ev) {
+          self.pushEvent("disconnect");
+        });
+      },
+      pushEvent(line) {
+        this.events.unshift(line);
+        if (this.events.length > 20) this.events.pop();
+      },
+      async post(url, body) {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Sparq-CSRF": this.csrf()
+          },
+          body: body ? JSON.stringify(body) : null
+        });
+        return resp;
+      },
+      async toggleNetwork(name, enable) {
+        const url = enable ? "/api/v1/modes/dmr/enable" : "/api/v1/modes/dmr/disable";
+        const r = await this.post(url, { network: name });
+        if (r.ok) {
+          this.netStates[name] = enable ? "enabled" : "disabled";
+        } else {
+          const err = await r.json().catch(function () { return {}; });
+          this.pushEvent("error: " + (err.error && err.error.message ? err.error.message : r.statusText));
+        }
+      },
+      async applyXLX() {
+        if (!this.selectedReflector) {
+          const r = await this.post("/api/v1/modes/dmr/unlink", null);
+          if (!r.ok) this.pushEvent("unlink failed: " + r.statusText);
+          return;
+        }
+        const n = parseInt(this.selectedReflector, 10);
+        const r = await this.post("/api/v1/modes/dmr/link", {
+          reflector: n,
+          module: this.selectedModule
+        });
+        if (!r.ok) {
+          const err = await r.json().catch(function () { return {}; });
+          this.pushEvent("link failed: " + (err.error && err.error.message ? err.error.message : r.statusText));
+        }
+      }
+    };
+  }
+</script>
+{{- end -}}

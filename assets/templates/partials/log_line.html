@@ -1,0 +1,24 @@
+{{- /*
+  log_line.html — Agent C (partials)
+
+  Data: { Timestamp, Level, Text, Mode string }
+
+  One row in the virtualised log viewer. 4-column grid with a left accent
+  bar coloured by Mode (mode-bar-*), transparent when Mode is empty. Level
+  maps to a daisyUI badge variant.
+*/ -}}
+{{- define "partials/log_line.html" -}}
+{{- $level := .Level -}}
+{{- $badge := "badge-neutral" -}}
+{{- if or (eq $level "INFO") (eq $level "info") -}}{{- $badge = "badge-info" -}}
+{{- else if or (eq $level "WARN") (eq $level "warn") (eq $level "WARNING") (eq $level "warning") -}}{{- $badge = "badge-warning" -}}
+{{- else if or (eq $level "ERROR") (eq $level "error") -}}{{- $badge = "badge-error" -}}
+{{- else if or (eq $level "DEBUG") (eq $level "debug") -}}{{- $badge = "badge-neutral" -}}
+{{- end -}}
+<div class="grid grid-cols-[auto_3rem_1fr_4rem] gap-2 items-center px-3 py-1 font-mono text-xs border-l-2 {{ if .Mode }}mode-bar-{{ .Mode }}{{ else }}border-transparent{{ end }}">
+  <time class="text-text-muted">{{ .Timestamp }}</time>
+  <span class="badge {{ $badge }} badge-xs uppercase">{{ .Level }}</span>
+  <span class="text-text truncate">{{ .Text }}</span>
+  <span class="text-text-subtle text-right uppercase tracking-wide">{{ .Mode }}</span>
+</div>
+{{- end -}}

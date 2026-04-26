@@ -1,0 +1,442 @@
+/*
+ * Sparq — source stylesheet
+ *
+ * Pipeline: Tailwind v4 CLI (CSS-first). See scripts/build-css.sh and
+ * scripts/build-css-README.md. Output is assets/css/dist/sparq.css,
+ * which the Go binary embeds via go:embed.
+ *
+ * Design tokens live in Plans/design-system.md (vault).
+ */
+
+@import "tailwindcss";
+@plugin "daisyui";
+
+/* -------------------------------------------------------------------------- */
+/* Self-hosted fonts (SIL OFL 1.1 — see assets/fonts/LICENSES.md)             */
+/* -------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/fonts/InterVariable.woff2") format("woff2-variations"),
+       url("/assets/fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/fonts/InterVariable-Italic.woff2") format("woff2-variations"),
+       url("/assets/fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/assets/fonts/JetBrainsMono-VariableFont.woff2") format("woff2-variations"),
+       url("/assets/fonts/JetBrainsMono-VariableFont.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/assets/fonts/JetBrainsMono-Italic-VariableFont.woff2") format("woff2-variations"),
+       url("/assets/fonts/JetBrainsMono-Italic-VariableFont.woff2") format("woff2");
+}
+
+/* -------------------------------------------------------------------------- */
+/* Theme tokens — mapped 1:1 with Plans/design-system.md                      */
+/* -------------------------------------------------------------------------- */
+
+@theme {
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Scale (base = 14px / 0.875rem for dashboard density) */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+
+  /* Radii */
+  --radius-md: 0.375rem;   /* 6px */
+  --radius-lg: 0.5rem;     /* 8px */
+  --radius-xl: 0.75rem;    /* 12px */
+  --radius-2xl: 1rem;      /* 16px */
+
+  /* Shadow — floating elements only */
+  --shadow-float: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+
+  /* Motion */
+  --ease-sparq: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ------------------------------------------------------------------------ */
+  /* Colour tokens — dark ladder is the default @theme set.                   */
+  /* Utilities `bg-surface`, `text-text-muted`, etc. are generated from these.*/
+  /* ------------------------------------------------------------------------ */
+
+  /* Surface ladder (dark) */
+  --color-bg: #09090b;             /* zinc-950 */
+  --color-surface: #18181b;        /* zinc-900 */
+  --color-surface-2: #27272a;      /* zinc-800 */
+  --color-border: #3f3f46;         /* zinc-700 */
+  --color-border-strong: #52525b;  /* zinc-600 */
+
+  /* Text */
+  --color-text: #f4f4f5;           /* zinc-100 */
+  --color-text-muted: #a1a1aa;     /* zinc-400 */
+  --color-text-subtle: #71717a;    /* zinc-500 */
+
+  /* Brand */
+  --color-brand: #818cf8;          /* indigo-400 */
+  --color-brand-strong: #6366f1;   /* indigo-500 */
+  --color-brand-subtle: #1e1b4b;   /* indigo-950 */
+
+  /* Semantic */
+  --color-success: #34d399;        /* emerald-400 */
+  --color-warning: #fbbf24;        /* amber-400 */
+  --color-danger:  #fb7185;        /* rose-400 */
+  --color-info:    #60a5fa;        /* blue-400 */
+
+  /* Per-mode accents */
+  --color-mode-dmr:    #f59e0b;    /* amber-500 */
+  --color-mode-dstar:  #3b82f6;    /* blue-500 */
+  --color-mode-ysf:    #22c55e;    /* green-500 */
+  --color-mode-p25:    #a855f7;    /* purple-500 */
+  --color-mode-nxdn:   #06b6d4;    /* cyan-500 */
+  --color-mode-m17:    #ec4899;    /* pink-500 */
+  --color-mode-pocsag: #64748b;    /* slate-500 */
+}
+
+/* -------------------------------------------------------------------------- */
+/* Theme switching — explicit data-theme toggle, not prefers-color-scheme.    */
+/* daisyUI theme names match: sparq-dark (default), sparq-light.              */
+/* -------------------------------------------------------------------------- */
+
+:root,
+[data-theme="sparq-dark"] {
+  color-scheme: dark;
+
+  --color-bg: #09090b;
+  --color-surface: #18181b;
+  --color-surface-2: #27272a;
+  --color-border: #3f3f46;
+  --color-border-strong: #52525b;
+
+  --color-text: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+  --color-text-subtle: #71717a;
+
+  --color-brand: #818cf8;
+  --color-brand-strong: #6366f1;
+  --color-brand-subtle: #1e1b4b;
+
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger:  #fb7185;
+  --color-info:    #60a5fa;
+
+  --color-mode-dmr:    #f59e0b;
+  --color-mode-dstar:  #3b82f6;
+  --color-mode-ysf:    #22c55e;
+  --color-mode-p25:    #a855f7;
+  --color-mode-nxdn:   #06b6d4;
+  --color-mode-m17:    #ec4899;
+  --color-mode-pocsag: #64748b;
+}
+
+[data-theme="sparq-light"] {
+  color-scheme: light;
+
+  --color-bg: #ffffff;
+  --color-surface: #fafafa;
+  --color-surface-2: #f4f4f5;
+  --color-border: #e4e4e7;         /* zinc-200 */
+  --color-border-strong: #d4d4d8;  /* zinc-300 */
+
+  --color-text: #18181b;           /* zinc-900 */
+  --color-text-muted: #52525b;     /* zinc-600 */
+  --color-text-subtle: #71717a;    /* zinc-500 */
+
+  --color-brand: #6366f1;          /* indigo-500 */
+  --color-brand-strong: #4f46e5;   /* indigo-600 */
+  --color-brand-subtle: #e0e7ff;   /* indigo-100 */
+
+  --color-success: #059669;        /* emerald-600 */
+  --color-warning: #d97706;        /* amber-600 */
+  --color-danger:  #e11d48;        /* rose-600 */
+  --color-info:    #2563eb;        /* blue-600 */
+
+  --color-mode-dmr:    #d97706;
+  --color-mode-dstar:  #2563eb;
+  --color-mode-ysf:    #16a34a;
+  --color-mode-p25:    #9333ea;
+  --color-mode-nxdn:   #0891b2;
+  --color-mode-m17:    #db2777;
+  --color-mode-pocsag: #475569;
+}
+
+/* -------------------------------------------------------------------------- */
+/* daisyUI theme registration (v5 syntax).                                    */
+/* The --color-* vars above still drive utility classes; these blocks plumb   */
+/* the same palette into daisyUI's component semantic names so btn/badge/etc.*/
+/* pick up the Sparq palette without extra overrides on every component.     */
+/* -------------------------------------------------------------------------- */
+
+@plugin "daisyui/theme" {
+  name: "sparq-dark";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #09090b;
+  --color-base-200: #18181b;
+  --color-base-300: #27272a;
+  --color-base-content: #f4f4f5;
+
+  --color-primary: #818cf8;
+  --color-primary-content: #0b1020;
+  --color-secondary: #27272a;
+  --color-secondary-content: #f4f4f5;
+  --color-accent: #f59e0b;
+  --color-accent-content: #111111;
+  --color-neutral: #27272a;
+  --color-neutral-content: #a1a1aa;
+
+  --color-info: #60a5fa;
+  --color-info-content: #0b1020;
+  --color-success: #34d399;
+  --color-success-content: #052e1f;
+  --color-warning: #fbbf24;
+  --color-warning-content: #2e1c04;
+  --color-error: #fb7185;
+  --color-error-content: #2e0711;
+
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 1rem;
+
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "sparq-light";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #fafafa;
+  --color-base-300: #f4f4f5;
+  --color-base-content: #18181b;
+
+  --color-primary: #6366f1;
+  --color-primary-content: #ffffff;
+  --color-secondary: #f4f4f5;
+  --color-secondary-content: #18181b;
+  --color-accent: #d97706;
+  --color-accent-content: #ffffff;
+  --color-neutral: #e4e4e7;
+  --color-neutral-content: #18181b;
+
+  --color-info: #2563eb;
+  --color-info-content: #ffffff;
+  --color-success: #059669;
+  --color-success-content: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-content: #ffffff;
+  --color-error: #e11d48;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 1rem;
+
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tell Tailwind where to scan for class usage (v4 @source directive).        */
+/* Go templates live under assets/templates/**, partials under the same.     */
+/* -------------------------------------------------------------------------- */
+
+@source "../templates/**/*.{html,tmpl}";
+@source "../js/**/*.js";
+
+/* -------------------------------------------------------------------------- */
+/* Base element defaults                                                      */
+/* -------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 14px;               /* density floor; utilities use rem */
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+  }
+
+  code, kbd, pre, samp, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+
+  /* Focus ring — 2px brand outline, 2px offset, always visible.
+     Accessibility requirement: never `outline: none`.
+     See Plans/design-system.md "Accessibility". */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 0.125rem;
+  }
+
+  /* Hide the outline only for non-keyboard focus (mouse), still preserve :focus-visible */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-strong);
+    color: #ffffff;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Custom utilities exposed on top of Tailwind's generated set                */
+/* -------------------------------------------------------------------------- */
+
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
+}
+
+@utility mode-bar-dmr {
+  border-inline-start: 3px solid var(--color-mode-dmr);
+}
+@utility mode-bar-dstar {
+  border-inline-start: 3px solid var(--color-mode-dstar);
+}
+@utility mode-bar-ysf {
+  border-inline-start: 3px solid var(--color-mode-ysf);
+}
+@utility mode-bar-p25 {
+  border-inline-start: 3px solid var(--color-mode-p25);
+}
+@utility mode-bar-nxdn {
+  border-inline-start: 3px solid var(--color-mode-nxdn);
+}
+@utility mode-bar-m17 {
+  border-inline-start: 3px solid var(--color-mode-m17);
+}
+@utility mode-bar-pocsag {
+  border-inline-start: 3px solid var(--color-mode-pocsag);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Component-level conveniences                                                */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+  /* Active-call card pulse (2s loop). Respects prefers-reduced-motion below. */
+  .call-pulse {
+    animation: sparq-call-pulse 2s var(--ease-sparq) infinite;
+  }
+
+  /* Mode pill base — colour comes from .mode-* modifier. */
+  .mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
+  .mode-pill.mode-dmr    { color: var(--color-mode-dmr);    border-color: color-mix(in srgb, var(--color-mode-dmr) 40%, transparent); }
+  .mode-pill.mode-dstar  { color: var(--color-mode-dstar);  border-color: color-mix(in srgb, var(--color-mode-dstar) 40%, transparent); }
+  .mode-pill.mode-ysf    { color: var(--color-mode-ysf);    border-color: color-mix(in srgb, var(--color-mode-ysf) 40%, transparent); }
+  .mode-pill.mode-p25    { color: var(--color-mode-p25);    border-color: color-mix(in srgb, var(--color-mode-p25) 40%, transparent); }
+  .mode-pill.mode-nxdn   { color: var(--color-mode-nxdn);   border-color: color-mix(in srgb, var(--color-mode-nxdn) 40%, transparent); }
+  .mode-pill.mode-m17    { color: var(--color-mode-m17);    border-color: color-mix(in srgb, var(--color-mode-m17) 40%, transparent); }
+  .mode-pill.mode-pocsag { color: var(--color-mode-pocsag); border-color: color-mix(in srgb, var(--color-mode-pocsag) 40%, transparent); }
+
+  /* Status pill — semantic colour wash */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-muted);
+  }
+  .status-pill[data-state="ok"]     { color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 40%, transparent); }
+  .status-pill[data-state="warn"]   { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); }
+  .status-pill[data-state="error"]  { color: var(--color-danger);  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
+  .status-pill[data-state="info"]   { color: var(--color-info);    border-color: color-mix(in srgb, var(--color-info) 40%, transparent); }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion — keyframes and reduced-motion override                             */
+/* -------------------------------------------------------------------------- */
+
+@keyframes sparq-call-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand) 35%, transparent); }
+  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-brand) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

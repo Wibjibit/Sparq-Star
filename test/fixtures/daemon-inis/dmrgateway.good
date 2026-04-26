@@ -1,0 +1,31 @@
+# Representative DMRGateway fixture for schema round-trip tests.
+[General]
+Callsign=N0CALL
+Timeout=10
+RptAddress=127.0.0.1
+RptPort=62032
+LocalAddress=127.0.0.1
+LocalPort=62031
+Daemon=1
+
+[Log]
+DisplayLevel=0
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=DMRGateway
+
+[Info]
+# Info section mirrors MMDVMHost for beacon purposes.
+Enabled=0
+RXFrequency=438800000
+TXFrequency=438800000
+Power=1
+Location=Brooklyn NY FN20
+Description=Sparq Test
+
+[DMR Network 1]
+Enabled=1
+Name=BrandMeister
+Address=master.brandmeister.network
+Port=62031
+Password=passw0rd

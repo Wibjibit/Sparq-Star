@@ -1,0 +1,32 @@
+M: 2024-05-14 12:00:01.123 MMDVMHost-20240514 is starting
+M: 2024-05-14 12:00:02.001 Debug: NXDNRX: sync found in Ldu pos/centre/threshold 3986 9 104
+M: 2024-05-14 12:01:15.420 DMR Slot 2, received RF voice header from M1ABC to TG 91
+M: 2024-05-14 12:01:15.480 DMR Slot 2, received RF CSBK Preamble CSBK (1 to follow) from M1ABC to TG 91
+M: 2024-05-14 12:01:18.900 DMR Slot 2, received RF end of voice transmission, 3.5 seconds, BER: 1.2%, RSSI: -70/-65/-75 dBm
+M: 2024-05-14 12:03:04.100 DMR Slot 1, received network voice header from 3023456 to TG 3100
+M: 2024-05-14 12:03:09.600 DMR Slot 1, received network end of voice transmission from 3023456 to TG 3100, 5.5 seconds, 0% packet loss, BER: 0.0%
+M: 2024-05-14 12:05:20.000 YSF, received RF data from MW0MWZ     to ALL
+M: 2024-05-14 12:05:25.100 YSF, received RF end of transmission, 5.1 seconds, BER: 3.8%, RSSI: -78/-72/-80 dBm
+M: 2024-05-14 12:07:40.050 YSF, received network data from M1XYZ      to ALL        at MB6IBK
+M: 2024-05-14 12:07:45.055 YSF, network watchdog has expired, 5.0 seconds, 0% packet loss, BER: 0.0%
+M: 2024-05-14 12:09:00.200 D-Star, received RF header from M0QQQ  /HEAD to CQCQCQ   via G0DCS  C
+M: 2024-05-14 12:09:03.800 D-Star, received RF end of transmission, 3.6 seconds, BER: 0.4%, RSSI: -66/-62/-70 dBm
+M: 2024-05-14 12:11:30.000 D-Star, received network header from M1XYZ  /NET  to CQCQCQ   via REF001 C
+M: 2024-05-14 12:11:34.000 D-Star, received network end of transmission, 4.0 seconds, 0% packet loss, BER: 0.0%
+M: 2024-05-14 12:13:00.500 P25, received RF transmission from W1AW to TG 10200
+M: 2024-05-14 12:13:02.500 P25, received RF end of transmission, 2.0 seconds, BER: 0.5%, RSSI: -69/-64/-73 dBm
+M: 2024-05-14 12:14:45.000 P25, received network transmission from 10999 to TG 10200
+M: 2024-05-14 12:14:48.800 P25, network end of transmission, 3.8 seconds, 0% packet loss
+M: 2024-05-14 12:16:10.000 NXDN, received RF transmission from KC1XYZ to TG 65000
+M: 2024-05-14 12:16:14.900 NXDN, received RF end of transmission, 4.9 seconds, BER: 2.1%, RSSI: -72/-68/-76 dBm
+M: 2024-05-14 12:18:00.000 NXDN, received network transmission from 10999 to TG 65000
+M: 2024-05-14 12:18:02.500 NXDN, network end of transmission, 2.5 seconds, 0% packet loss
+M: 2024-05-14 12:20:05.000 DMR Slot 2, received RF voice header from G0ABC to 5000
+M: 2024-05-14 12:20:06.100 DMR Slot 2, RF voice transmission lost, 1.1 seconds, BER: 6.5%
+M: 2024-05-14 12:22:00.000 POCSAG, transmitted 1 frame(s) of data from 1 message(s)
+M: 2024-05-14 12:23:15.000 DMR Slot 1, received network voice header from 3100200 to TG 3100
+M: 2024-05-14 12:23:15.200 DMR Slot 2, received RF voice header from W2XYZ to TG 9
+M: 2024-05-14 12:23:18.400 DMR Slot 2, received RF end of voice transmission, 3.2 seconds, BER: 0.8%, RSSI: -71/-67/-74 dBm
+M: 2024-05-14 12:23:19.800 DMR Slot 1, received network end of voice transmission from 3100200 to TG 3100, 4.8 seconds, 0% packet loss, BER: 0.0%
+M: 2024-05-14 12:24:00.000 Debug: DMRRX: pos/neg/centre/threshold 106 -105 0 106
+M: 2024-05-14 12:25:00.000 Mode set to DMR

@@ -1,0 +1,13 @@
+-- internal/db/queries/calls.sql
+--
+-- Phase 3 chose to inline the SQL for calls/heard CRUD directly in
+-- internal/db/repo/calls.go as unexported const strings. This file is kept as
+-- a placeholder so the directory referenced by the repo-layout plan exists
+-- and a future migration to the `//go:embed queries/*.sql` pattern does not
+-- need to restructure the tree. If you extend the repo, either:
+--
+--   1. keep adding const strings next to their Go caller (current convention), or
+--   2. flip this file to the source of truth, go:embed it, and delete the const
+--      strings in a single commit.
+--
+-- No statements intentional.

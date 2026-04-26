@@ -46,6 +46,59 @@ type response struct {
 	Data  json.RawMessage `json:"result,omitempty"`
 }
 
+// ConfigWriteArgs is the typed payload for the helper's ConfigWrite command.
+// Mirrors helper/src/protocol.rs `ConfigWriteArgs`.
+type ConfigWriteArgs struct {
+	Writes    []ConfigWriteEntry `json:"writes"`
+	RequestID string             `json:"request_id"`
+}
+
+type ConfigWriteEntry struct {
+	Target  string `json:"target"`
+	INI     string `json:"ini"`
+	Restart string `json:"restart"`
+}
+
+type ConfigWriteResult struct {
+	Applied   bool     `json:"applied"`
+	Restarted []string `json:"restarted"`
+	AuditIDs  []int64  `json:"audit_ids"`
+}
+
+// ConfigWrite issues a {"cmd":"config_write"} call and decodes the typed
+// result payload. The helper either applies the whole cascade (two-phase
+// staged commit) or rejects it; partial success is impossible by contract.
+func (c *Client) ConfigWrite(ctx context.Context, args ConfigWriteArgs) (*ConfigWriteResult, error) {
+	id := c.nextID.Add(1)
+	rawArgs, err := json.Marshal(args)
+	if err != nil {
+		return nil, fmt.Errorf("helperclient: marshal args: %w", err)
+	}
+	req := request{Cmd: "config_write", ID: id, Args: rawArgs}
+	resp, err := c.call(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.ID != id {
+		return nil, fmt.Errorf("helperclient: id mismatch: sent %d got %d", id, resp.ID)
+	}
+	if !resp.OK {
+		msg := resp.Error
+		if msg == "" {
+			msg = "(no error message)"
+		}
+		return nil, fmt.Errorf("helperclient: config_write failed: %s", msg)
+	}
+	var out ConfigWriteResult
+	if len(resp.Data) == 0 {
+		return nil, errors.New("helperclient: config_write: empty result")
+	}
+	if err := json.Unmarshal(resp.Data, &out); err != nil {
+		return nil, fmt.Errorf("helperclient: config_write decode: %w", err)
+	}
+	return &out, nil
+}
+
 // Ping issues a {"cmd":"ping"} call and expects {"ok":true}. Used for liveness
 // probing and as a smoke check from integration tests.
 func (c *Client) Ping(ctx context.Context) error {

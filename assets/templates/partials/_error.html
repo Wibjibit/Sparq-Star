@@ -1,0 +1,40 @@
+{{- /*
+  _error.html — Agent C (partials)
+
+  Data: { Title, Message, Details, RetryHref string }
+
+  daisyUI alert-error with an icon, title, message, optional collapsible
+  "Why did this happen?" disclosure (Alpine local state), and an optional
+  retry link.
+*/ -}}
+{{- define "partials/_error.html" -}}
+<div role="alert" class="alert alert-error items-start gap-3">
+  {{ icon "x-circle" "h-5 w-5 mt-0.5 flex-none" }}
+  <div class="flex-1 flex flex-col gap-2">
+    <div class="font-semibold">{{ .Title }}</div>
+    {{- if .Message -}}
+      <div class="text-sm">{{ .Message }}</div>
+    {{- end -}}
+    {{- if .Details -}}
+      <div x-data="{open:false}" class="mt-1">
+        <button type="button" class="inline-flex items-center gap-1 text-xs underline"
+          x-on:click="open = !open"
+          x-bind:aria-expanded="open ? 'true' : 'false'">
+          <span>Why did this happen?</span>
+          <span x-show="!open">{{ icon "chevron-down" "h-3 w-3 inline" }}</span>
+          <span x-show="open" x-cloak>{{ icon "chevron-up" "h-3 w-3 inline" }}</span>
+        </button>
+        <div x-show="open" x-cloak class="mt-2">
+          <pre class="font-mono text-xs bg-surface p-3 rounded-md text-text overflow-auto">{{ .Details }}</pre>
+        </div>
+      </div>
+    {{- end -}}
+    {{- if .RetryHref -}}
+      <a href="{{ .RetryHref }}" class="btn btn-sm btn-outline mt-2 self-start">
+        {{ icon "refresh-cw" "h-4 w-4" }}
+        <span>Retry</span>
+      </a>
+    {{- end -}}
+  </div>
+</div>
+{{- end -}}

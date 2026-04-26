@@ -1,0 +1,205 @@
+# Sparq icon manifest
+#
+# Each entry declares:
+#   name:  kebab-case identifier used as `icon-<name>` in the sprite and as the
+#          argument to the {{ icon "name" "class" }} template function.
+#   src:   the upstream Lucide icon slug (https://lucide.dev/icons/<src>).
+#   use:   one-line description of where the icon is expected to show up.
+#
+# Only icons listed here make it into assets/icons/lucide.svg. Add an entry,
+# then run scripts/build-icons.sh to regenerate the sprite. The build is
+# idempotent; running it twice produces byte-identical output.
+
+icons:
+  # ---- Navigation (sidebar + mobile shell) ----
+  - name: dashboard
+    src: layout-dashboard
+    use: Sidebar Dashboard nav item
+  - name: modes
+    src: radio
+    use: Sidebar Modes nav item
+  - name: configuration
+    src: settings
+    use: Sidebar Configuration nav item
+  - name: logs
+    src: scroll-text
+    use: Sidebar Logs nav item
+  - name: system
+    src: server
+    use: Sidebar System nav item
+  - name: admin
+    src: shield
+    use: Sidebar Admin nav item
+  - name: menu
+    src: menu
+    use: Mobile hamburger toggle in top bar
+
+  # ---- Per-mode pills / radio identity ----
+  - name: radio-tower
+    src: radio-tower
+    use: Mode-level reflector/uplink indicator
+  - name: signal
+    src: signal
+    use: RSSI / link-quality badge
+  - name: radio
+    src: radio
+    use: Generic per-mode pill fallback
+
+  # ---- Status / semantic ----
+  - name: check-circle-2
+    src: circle-check-big
+    use: Success state (healthy daemon, save OK)
+  - name: alert-triangle
+    src: triangle-alert
+    use: Warning state (high BER, modem warning)
+  - name: x-circle
+    src: circle-x
+    use: Error / failed daemon
+  - name: info
+    src: info
+    use: Neutral informational callout
+  - name: loader
+    src: loader
+    use: Inline spinner for in-flight actions
+  - name: activity
+    src: activity
+    use: Live pulse / active-call indicator
+
+  # ---- Actions ----
+  - name: plus
+    src: plus
+    use: Add row / create entry
+  - name: minus
+    src: minus
+    use: Remove row / decrement
+  - name: pencil
+    src: pencil
+    use: Edit entry
+  - name: trash-2
+    src: trash-2
+    use: Delete entry
+  - name: copy
+    src: copy
+    use: Copy value (callsign, hash, log line)
+  - name: download
+    src: download
+    use: Download backup / export
+  - name: upload
+    src: upload
+    use: Upload backup / import
+  - name: refresh-cw
+    src: refresh-cw
+    use: Refresh hostlists / re-fetch
+  - name: save
+    src: save
+    use: Save form changes
+  - name: play
+    src: play
+    use: Start calibration / diagnostic
+  - name: pause
+    src: pause
+    use: Pause streaming log
+  - name: stop-circle
+    src: circle-stop
+    use: Stop calibration / diagnostic
+
+  # ---- Disclosure / chevrons ----
+  - name: chevron-down
+    src: chevron-down
+    use: Disclosure expand / dropdown caret
+  - name: chevron-right
+    src: chevron-right
+    use: Row expand / breadcrumb separator
+  - name: chevron-up
+    src: chevron-up
+    use: Disclosure collapse / sort-asc
+  - name: chevron-left
+    src: chevron-left
+    use: Wizard previous step
+  - name: x
+    src: x
+    use: Modal close / chip dismiss
+  - name: expand
+    src: expand
+    use: Expand terminal / card to fullscreen
+  - name: shrink
+    src: shrink
+    use: Collapse terminal / card from fullscreen
+
+  # ---- Form widgets ----
+  - name: eye
+    src: eye
+    use: Reveal secret input
+  - name: eye-off
+    src: eye-off
+    use: Hide secret input
+  - name: link
+    src: link
+    use: Reflector link action
+  - name: unlink
+    src: unlink
+    use: Reflector unlink action
+  - name: sliders
+    src: sliders-horizontal
+    use: Advanced filter / tuning panel
+  - name: terminal
+    src: terminal
+    use: Streaming log terminal header
+
+  # ---- Feature partials ----
+  - name: map
+    src: map
+    use: Last-heard map card
+  - name: wifi
+    src: wifi
+    use: WiFi connected state
+  - name: wifi-off
+    src: wifi-off
+    use: WiFi disconnected state
+  - name: database
+    src: database
+    use: SQLite / data retention panel
+  - name: hard-drive
+    src: hard-drive
+    use: Disk usage card
+  - name: cpu
+    src: cpu
+    use: CPU load card
+  - name: thermometer
+    src: thermometer
+    use: Pi temperature card
+  - name: clock
+    src: clock
+    use: Uptime / timestamps
+  - name: calendar
+    src: calendar
+    use: Date picker / retention window
+
+  # ---- Misc / top bar ----
+  - name: sun
+    src: sun
+    use: Light-theme toggle icon
+  - name: moon
+    src: moon
+    use: Dark-theme toggle icon
+  - name: user
+    src: user
+    use: User menu avatar placeholder
+  - name: log-out
+    src: log-out
+    use: Logout action in user menu
+  - name: external-link
+    src: external-link
+    use: Offsite link marker (e.g. upstream docs)
+  - name: search
+    src: search
+    use: Filter / search inputs
+  - name: filter
+    src: funnel
+    use: Log-viewer filter button
+  - name: arrow-up-down
+    src: arrow-up-down
+    use: Sortable column indicator
+  - name: help-circle
+    src: circle-question-mark
+    use: Inline help disclosure

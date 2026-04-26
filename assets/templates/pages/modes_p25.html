@@ -1,0 +1,110 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4"
+  x-data="{ currentTG: null, linking: false, pausing: false }"
+  hx-ext="">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">P25 (Project 25)</h2>
+    {{ template "partials/mode_pill.html" (dict "Mode" "p25" "State" "idle") }}
+    <span class="ml-auto inline-flex items-center gap-2">
+      <template x-if="currentTG !== null">
+        {{ template "partials/status_pill.html" (dict "Label" "TG" "State" "ok") }}
+      </template>
+      <form hx-post="/api/v1/modes/p25/enable"
+            hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+            hx-swap="none"
+            x-on:htmx:before-request="pausing = true"
+            x-on:htmx:after-request="pausing = false">
+        <button type="submit" class="btn btn-sm btn-outline" x-bind:disabled="pausing">
+          {{ icon "play" "h-4 w-4" }}
+          <span>Enable</span>
+        </button>
+      </form>
+      <form hx-post="/api/v1/modes/p25/disable"
+            hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+            hx-swap="none"
+            x-on:htmx:before-request="pausing = true"
+            x-on:htmx:after-request="pausing = false">
+        <button type="submit" class="btn btn-sm btn-ghost" x-bind:disabled="pausing">
+          {{ icon "pause" "h-4 w-4" }}
+          <span>Disable</span>
+        </button>
+      </form>
+    </span>
+  </div>
+
+  {{- if .LoadErr -}}
+    {{ template "partials/_error.html" (dict
+      "Title" "Could not load P25Hosts.txt"
+      "Message" "Refresh hostlists from Admin or verify that the file is installed."
+      "Details" .LoadErr
+      "RetryHref" "/modes/p25") }}
+  {{- else if not .Hosts -}}
+    {{ template "partials/_empty.html" (dict
+      "Icon" "radio"
+      "Title" "No P25 reflectors available"
+      "Subtitle" "Refresh hostlists to populate P25Hosts.txt, then pick a talkgroup to link."
+      "ActionLabel" "Open Admin"
+      "ActionHref" "/admin") }}
+  {{- else -}}
+    <div class="flex items-center gap-2">
+      <form hx-post="/api/v1/modes/p25/unlink"
+            hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+            hx-swap="none"
+            x-on:htmx:before-request="linking = true"
+            x-on:htmx:after-request="linking = false; currentTG = null">
+        <button type="submit" class="btn btn-sm btn-error btn-outline" x-bind:disabled="linking">
+          {{ icon "unlink" "h-4 w-4" }}
+          <span>Unlink (TG 9999)</span>
+        </button>
+      </form>
+      <span class="text-xs text-text-muted">Link a talkgroup by clicking any row below.</span>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-border">
+      <table class="table table-sm w-full">
+        <thead class="bg-surface-2 text-xs uppercase text-text-muted">
+          <tr>
+            <th class="text-right">TG</th>
+            <th>Name</th>
+            <th>Address</th>
+            <th>Port</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range .Hosts -}}
+          <tr class="hover:bg-surface-2">
+            <td class="text-right font-mono text-sm">{{ .ID }}</td>
+            <td class="font-medium">{{ .Name }}</td>
+            <td class="font-mono text-xs text-text-muted">{{ .Address }}</td>
+            <td class="font-mono text-xs text-text-muted">{{ .Port }}</td>
+            <td class="text-right">
+              <form hx-post="/api/v1/modes/p25/link"
+                    hx-headers='{"X-CSRF-Token":"{{ $.CSRFToken }}"}'
+                    hx-swap="none"
+                    x-on:htmx:before-request="linking = true"
+                    x-on:htmx:after-request="linking = false; currentTG = '{{ .ID }}'">
+                <input type="hidden" name="tg" value="{{ .ID }}">
+                <button type="submit" class="btn btn-xs btn-primary" x-bind:disabled="linking">
+                  {{ icon "link" "h-3 w-3" }}
+                  <span>Link</span>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {{- end -}}
+        </tbody>
+      </table>
+    </div>
+  {{- end -}}
+
+  <div id="p25-live" class="text-xs text-text-muted"
+       hx-ext="sse"
+       sse-connect="/events/p25"
+       sse-swap="link">
+    Live P25 activity will appear here once the gateway is active.
+  </div>
+</section>
+{{- end -}}

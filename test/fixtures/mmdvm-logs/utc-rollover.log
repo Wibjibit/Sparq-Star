@@ -1,0 +1,3 @@
+M: 2024-05-14 23:59:55.100 DMR Slot 2, received RF CSBK Preamble CSBK (1 to follow) from M1ABC to TG 91
+M: 2024-05-14 23:59:58.000 DMR Slot 2, received network voice header from 3023456 to TG 3100
+M: 2024-05-15 00:00:01.500 DMR Slot 2, received network end of voice transmission from 3023456 to TG 3100, 3.5 seconds, 0% packet loss, BER: 0.0%

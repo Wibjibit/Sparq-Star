@@ -1,0 +1,40 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-6">
+  <div>
+    <h2 class="text-lg font-semibold text-text">System</h2>
+    <p class="text-sm text-text-muted">Host telemetry, power and network for the Raspberry Pi running Sparq.</p>
+  </div>
+
+  {{ template "partials/sysinfo_card.html" . }}
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-border bg-surface p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-text">Power</h3>
+        {{ template "partials/status_pill.html" (dict "Label" "pending" "State" "idle") }}
+      </div>
+      {{ template "partials/_empty.html" (dict
+        "Icon" "thermometer"
+        "Title" "Coming soon"
+        "Subtitle" "Reboot, shutdown and power-off controls land in Phase 6c."
+        "ActionLabel" ""
+        "ActionHref" "") }}
+    </div>
+
+    <div class="rounded-xl border border-border bg-surface p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-text">Wi-Fi</h3>
+        {{ template "partials/status_pill.html" (dict "Label" "pending" "State" "idle") }}
+      </div>
+      {{ template "partials/_empty.html" (dict
+        "Icon" "wifi"
+        "Title" "Coming soon"
+        "Subtitle" "Wi-Fi scan and connect wiring land in Phase 6d."
+        "ActionLabel" ""
+        "ActionHref" "") }}
+    </div>
+  </div>
+</section>
+{{- end -}}

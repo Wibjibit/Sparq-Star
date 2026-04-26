@@ -1,0 +1,4 @@
+# Local cache of raw Lucide SVGs fetched by scripts/build-icons.sh.
+# The committed sprite (lucide.svg) is generated from these; the cache
+# itself is a local build artefact and must not be committed.
+.cache/

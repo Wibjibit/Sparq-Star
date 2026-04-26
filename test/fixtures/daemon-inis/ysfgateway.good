@@ -1,0 +1,31 @@
+# Representative YSFGateway fixture for schema round-trip tests.
+[General]
+Callsign=N0CALL
+Suffix=ND
+Id=1234567
+RptAddress=127.0.0.1
+RptPort=3200
+LocalAddress=127.0.0.1
+LocalPort=4200
+Daemon=1
+
+[Info]
+# Info section describes the beacon/repeater metadata.
+RXFrequency=438800000
+TXFrequency=438800000
+Power=1
+Name=Brooklyn NY FN20
+Description=Sparq Test Hotspot
+
+[Network]
+Startup=US-AMERICA
+InactivityTimeout=0
+Revert=0
+
+[YSF Network]
+Enable=1
+Port=42000
+Hosts=/usr/local/etc/YSFHosts.txt
+
+[FCS Network]
+Enable=0

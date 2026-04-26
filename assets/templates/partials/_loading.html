@@ -1,0 +1,24 @@
+{{- /*
+  _loading.html — Agent C (partials)
+
+  Data: { Variant string } where Variant ∈ {"card","row","full"}.
+  Default (empty Variant) = "card". Never a full-page spinner
+  (design-system rule); always a skeleton shape so layout doesn't jump.
+*/ -}}
+{{- define "partials/_loading.html" -}}
+{{- $v := .Variant -}}
+{{- if eq $v "" -}}{{- $v = "card" -}}{{- end -}}
+{{- if eq $v "row" -}}
+  <div class="skeleton h-6 w-full rounded-md" aria-busy="true" aria-live="polite"></div>
+{{- else if eq $v "full" -}}
+  <div class="flex flex-col gap-3" aria-busy="true" aria-live="polite">
+    <div class="skeleton h-8 w-1/3 rounded-md"></div>
+    <div class="skeleton h-24 w-full rounded-xl"></div>
+    <div class="skeleton h-6 w-full rounded-md"></div>
+    <div class="skeleton h-6 w-5/6 rounded-md"></div>
+    <div class="skeleton h-6 w-2/3 rounded-md"></div>
+  </div>
+{{- else -}}
+  <div class="skeleton h-32 w-full rounded-xl" aria-busy="true" aria-live="polite"></div>
+{{- end -}}
+{{- end -}}

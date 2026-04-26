@@ -1,0 +1,71 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4" x-data="{ tg: '' }">
+  <div class="flex items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">NXDN</h2>
+    {{ template "partials/mode_pill.html" (dict "Mode" "nxdn" "State" "idle") }}
+  </div>
+
+  <div class="rounded-md border border-border bg-surface p-4 space-y-4">
+    <div>
+      <h3 class="text-sm font-semibold text-text">Link to Talkgroup</h3>
+      <p class="text-xs text-muted">RemoteCommand port: {{ .Port }}</p>
+    </div>
+
+    <form
+      hx-post="/api/v1/modes/nxdn/link"
+      hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+      hx-swap="none"
+      class="flex flex-wrap items-end gap-2">
+      <label class="flex-1 min-w-[16rem]">
+        <span class="block text-xs text-muted mb-1">Reflector</span>
+        <select name="talkgroup" x-model="tg"
+                class="w-full rounded-md border border-border bg-bg px-2 py-1 text-sm">
+          <option value="">-- Select --</option>
+          <option value="10">10 - Parrot</option>
+          {{ range .Hosts }}
+          <option value="{{ .TGID }}">{{ .TGID }} - {{ .Name }}</option>
+          {{ end }}
+        </select>
+      </label>
+      <button type="submit"
+              class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-content">
+        Link
+      </button>
+      <button type="button"
+              hx-post="/api/v1/modes/nxdn/unlink"
+              hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+              hx-swap="none"
+              class="rounded-md border border-border px-3 py-1.5 text-sm">
+        Unlink
+      </button>
+    </form>
+
+    <div class="flex gap-2 pt-2 border-t border-border">
+      <button
+        hx-post="/api/v1/modes/nxdn/enable"
+        hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+        hx-swap="none"
+        class="rounded-md border border-border px-3 py-1.5 text-sm">
+        Enable NXDN
+      </button>
+      <button
+        hx-post="/api/v1/modes/nxdn/disable"
+        hx-headers='{"X-CSRF-Token":"{{ .CSRFToken }}"}'
+        hx-swap="none"
+        class="rounded-md border border-border px-3 py-1.5 text-sm">
+        Disable NXDN
+      </button>
+    </div>
+  </div>
+
+  <div class="rounded-md border border-border bg-surface p-4"
+       hx-ext="sse" sse-connect="/events/nxdn">
+    <h3 class="text-sm font-semibold text-text">Live link state</h3>
+    <div class="mt-2 text-sm text-muted" sse-swap="link.state">
+      Waiting for gateway...
+    </div>
+  </div>
+</section>
+{{- end -}}

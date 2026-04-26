@@ -1,0 +1,27 @@
+{{- /*
+  status_pill.html — Agent C (partials)
+
+  Data: { Label, State string }
+    State ∈ {"ok","warn","error","info","idle"}
+
+  Renders a compact pill (h-6, px-2, text-xs) with a state-specific icon
+  followed by the label. Unknown state still renders the pill with the raw
+  `data-state` value but no icon.
+*/ -}}
+{{- define "partials/status_pill.html" -}}
+{{- $state := .State -}}
+<span class="status-pill inline-flex items-center gap-1 h-6 px-2 text-xs" data-state="{{ $state }}">
+  {{- if eq $state "ok" -}}
+    {{ icon "check-circle-2" "h-3 w-3 inline" }}
+  {{- else if eq $state "warn" -}}
+    {{ icon "alert-triangle" "h-3 w-3 inline" }}
+  {{- else if eq $state "error" -}}
+    {{ icon "x-circle" "h-3 w-3 inline" }}
+  {{- else if eq $state "info" -}}
+    {{ icon "info" "h-3 w-3 inline" }}
+  {{- else if eq $state "idle" -}}
+    {{ icon "loader" "h-3 w-3 inline" }}
+  {{- end -}}
+  <span>{{ .Label }}</span>
+</span>
+{{- end -}}

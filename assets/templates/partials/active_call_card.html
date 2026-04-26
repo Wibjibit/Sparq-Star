@@ -1,0 +1,62 @@
+{{- /*
+  active_call_card.html — Agent C (partials)
+
+  Data: { Mode, Src, Dst, BER, RSSI, Duration string, Active bool }
+
+  Renders the dashboard's call focal card. Active=true gets a pulsing
+  accent and hero numbers; Active=false shows an inline "No active call"
+  empty state so the card stays the same size on the page.
+
+  Callsign display is inlined (no nested partial) to avoid coupling to a
+  `dict` FuncMap that render.go does not ship.
+*/ -}}
+{{- define "partials/active_call_card.html" -}}
+<section class="card bg-surface rounded-2xl shadow-float mode-bar-{{ .Mode }}{{ if .Active }} call-pulse{{ end }}">
+  <div class="card-body p-6">
+    {{- if .Active -}}
+      <header class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          {{ icon "activity" "h-4 w-4 inline call-pulse text-brand" }}
+          <span class="text-xs uppercase tracking-wide text-text-muted">Active call</span>
+        </div>
+        <span class="mode-pill mode-{{ .Mode }}" data-state="linked">
+          <span class="font-mono">{{ .Mode }}</span>
+        </span>
+      </header>
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div class="flex flex-col items-start">
+          <span class="text-[0.65rem] uppercase tracking-wide text-text-subtle">From</span>
+          <span class="font-mono text-2xl font-semibold text-text">{{ .Src }}</span>
+        </div>
+        <div class="text-text-muted">
+          {{ icon "chevron-right" "h-5 w-5" }}
+        </div>
+        <div class="flex flex-col items-end">
+          <span class="text-[0.65rem] uppercase tracking-wide text-text-subtle">To</span>
+          <span class="font-mono text-2xl font-semibold text-text">{{ .Dst }}</span>
+        </div>
+      </div>
+      <div class="mt-6 grid grid-cols-3 gap-2 border-t border-border pt-4">
+        <div class="flex flex-col items-center">
+          <span class="text-[0.65rem] uppercase tracking-wide text-text-subtle">BER</span>
+          <output class="font-mono text-sm text-text">{{ .BER }}</output>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-[0.65rem] uppercase tracking-wide text-text-subtle">RSSI</span>
+          <output class="font-mono text-sm text-text">{{ .RSSI }}</output>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-[0.65rem] uppercase tracking-wide text-text-subtle">Duration</span>
+          <output class="font-mono text-sm text-text">{{ .Duration }}</output>
+        </div>
+      </div>
+    {{- else -}}
+      <div class="flex flex-col items-center justify-center gap-3 py-10 text-center">
+        {{ icon "radio-tower" "h-10 w-10 text-text-subtle" }}
+        <div class="text-sm font-medium text-text">No active call</div>
+        <div class="text-xs text-text-muted">Waiting for RF or network traffic.</div>
+      </div>
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}

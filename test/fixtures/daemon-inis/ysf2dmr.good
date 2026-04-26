@@ -1,0 +1,35 @@
+# YSF2DMR example configuration
+[Info]
+RXFrequency=433450000
+TXFrequency=433450000
+Power=1
+Latitude=39.9
+Longitude=-104.9
+Height=10
+Location=Denver CO
+Description=Sparq bridge
+
+[YSF Network]
+Callsign=N0CALL
+Suffix=ND
+Id=1234567
+DstAddress=127.0.0.1
+DstPort=42000
+LocalAddress=127.0.0.1
+LocalPort=42013
+EnableWiresX=1
+RemoteGateway=0
+JitterBuffer=500
+Daemon=1
+
+[DMR Network]
+Id=1234567
+Address=87.117.229.173
+Port=62031
+Password=passw0rd
+Local=62032
+Slot=2
+ColorCode=1
+
+[Enabled]
+Enabled=1

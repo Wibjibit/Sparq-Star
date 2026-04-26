@@ -1,0 +1,23 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold text-text">Digital voice modes</h2>
+    <p class="text-sm text-text-muted">Link state and activity for each configured mode.</p>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {{- range .Modes -}}
+    <a href="{{ .Href }}" class="group block rounded-xl border border-border bg-surface p-5 mode-bar-{{ .Slug }} hover:bg-surface-2">
+      <div class="mb-3 flex items-center justify-between">
+        <span class="text-xs uppercase tracking-wide text-text-subtle">{{ .Slug }}</span>
+        {{ template "partials/mode_pill.html" (dict "Mode" .Slug "State" "idle") }}
+      </div>
+      <div class="text-base font-semibold text-text">{{ .Name }}</div>
+      <div class="mt-1 text-xs text-text-muted">{{ .Blurb }}</div>
+    </a>
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}

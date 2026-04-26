@@ -1,0 +1,31 @@
+# Representative NXDNGateway fixture for schema round-trip tests.
+[General]
+Callsign=N0CALL
+Suffix=NXDN
+RptProtocol=Icom
+RptAddress=127.0.0.1
+RptPort=14021
+LocalPort=14020
+Daemon=1
+
+[Info]
+# Info mirrors the RF setup for beacon use.
+RXFrequency=438800000
+TXFrequency=438800000
+Power=1
+Name=Brooklyn NY
+Description=Sparq Test
+
+[Id Lookup]
+Name=/usr/local/etc/NXDN.csv
+Time=0
+
+[Network]
+Port=14050
+HostsFile1=/usr/local/etc/NXDNHosts.txt
+Startup=65000
+InactivityTimeout=10
+
+[Remote Commands]
+Enable=0
+Port=6075

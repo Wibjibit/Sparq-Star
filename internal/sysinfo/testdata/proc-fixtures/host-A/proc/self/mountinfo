@@ -1,0 +1,11 @@
+22 28 0:21 / /sys rw,nosuid,nodev,noexec,relatime shared:7 - sysfs sysfs rw
+23 28 0:4 / /proc rw,nosuid,nodev,noexec,relatime shared:13 - proc proc rw
+24 28 0:6 / /dev rw,nosuid,relatime shared:2 - devtmpfs devtmpfs rw,size=1851796k,nr_inodes=462949,mode=755
+25 22 0:22 / /sys/kernel/security rw,nosuid,nodev,noexec,relatime shared:8 - securityfs securityfs rw
+26 24 0:23 / /dev/shm rw,nosuid,nodev shared:3 - tmpfs tmpfs rw
+27 24 0:24 / /dev/pts rw,nosuid,noexec,relatime shared:4 - devpts devpts rw,gid=5,mode=620,ptmxmode=000
+28 1 179:2 / / rw,noatime shared:1 - ext4 /dev/mmcblk0p2 rw,errors=remount-ro
+29 28 179:1 / /boot rw,relatime shared:42 - vfat /dev/mmcblk0p1 rw,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,errors=remount-ro
+30 22 0:28 / /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime shared:9 - cgroup2 cgroup2 rw,nsdelegate,memory_recursiveprot
+31 28 0:30 / /run rw,nosuid,nodev shared:5 - tmpfs tmpfs rw,size=740720k,mode=755
+32 28 0:34 / /var/log rw,nosuid,nodev,noexec,relatime shared:6 - tmpfs tmpfs rw,size=32M

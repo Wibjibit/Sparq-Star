@@ -1,0 +1,114 @@
+{{- /*
+  schema_field.html
+
+  Legacy data: { Name, Type, Value, Help, Widget string, Enum []string, Required bool }
+  Extended data adds: Label, Min, Max, Pattern, Unit, Shared, Error strings/ptrs, Secret bool.
+  Extended fields are accessed via the reflective `field` helper so older callers
+  still work (missing fields render as zero).
+*/ -}}
+{{- define "partials/schema_field.html" -}}
+{{- $widget := .Widget -}}
+{{- $name := .Name -}}
+{{- $label := field "Label" . -}}
+{{- if not $label -}}{{- $label = $name -}}{{- end -}}
+{{- $id := printf "field-%s" $name -}}
+{{- $err := field "Error" . -}}
+{{- $shared := field "Shared" . -}}
+{{- $unit := field "Unit" . -}}
+{{- $pattern := field "Pattern" . -}}
+{{- $min := field "Min" . -}}
+{{- $max := field "Max" . -}}
+{{- $inputCls := "h-9 px-3 rounded-md bg-surface-2 border border-border focus:border-border-strong text-sm text-text w-full" -}}
+{{- if $err -}}{{- $inputCls = "h-9 px-3 rounded-md bg-surface-2 border border-danger focus:border-danger text-sm text-text w-full" -}}{{- end -}}
+<div class="mb-4">
+  <label for="{{ $id }}" class="flex items-center gap-1 text-sm text-text mb-1">
+    <span>{{ $label }}</span>
+    {{- if .Required -}}
+      <span class="text-danger" aria-hidden="true">*</span>
+    {{- end -}}
+    {{- if $shared -}}
+      <span class="inline-flex items-center text-brand" title="Shared field: {{ $shared }}" aria-label="Shared field">
+        {{ icon "link" "h-3.5 w-3.5" }}
+      </span>
+    {{- end -}}
+    {{- if .Help -}}
+      <span class="inline-flex items-center text-text-subtle" title="{{ .Help }}" aria-label="Help: {{ .Help }}">
+        {{ icon "help-circle" "h-3.5 w-3.5" }}
+      </span>
+    {{- end -}}
+  </label>
+
+  <div class="flex items-center gap-2">
+  {{- if eq $widget "toggle" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="checkbox" class="toggle"
+      {{ if .Value }}checked{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "select" -}}
+    <select id="{{ $id }}" name="{{ $name }}" class="select {{ $inputCls }}"
+      {{ if .Required }}required{{ end }}>
+      {{- range .Enum -}}
+        <option value="{{ . }}"{{ if eq . $.Value }} selected{{ end }}>{{ . }}</option>
+      {{- end -}}
+    </select>
+  {{- else if eq $widget "frequency" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="number" step="any"
+      value="{{ .Value }}" class="{{ $inputCls }} font-mono"
+      {{ if $min }}min="{{ $min }}"{{ end }}
+      {{ if $max }}max="{{ $max }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "port" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="number"
+      min="{{ if $min }}{{ $min }}{{ else }}1{{ end }}"
+      max="{{ if $max }}{{ $max }}{{ else }}65535{{ end }}"
+      value="{{ .Value }}" class="{{ $inputCls }} font-mono"
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "host" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="text" inputmode="url"
+      placeholder="host.example.com" value="{{ .Value }}" class="{{ $inputCls }} font-mono"
+      {{ if $pattern }}pattern="{{ $pattern }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "secret" -}}
+    <div x-data="{show:false}" class="flex items-center gap-2 w-full">
+      <input id="{{ $id }}" name="{{ $name }}" x-bind:type="show ? 'text' : 'password'"
+        type="password" value="{{ .Value }}" class="{{ $inputCls }} font-mono"
+        {{ if $pattern }}pattern="{{ $pattern }}"{{ end }}
+        {{ if .Required }}required{{ end }}>
+      <button type="button" class="btn btn-ghost btn-sm"
+        x-on:click="show = !show"
+        x-bind:aria-label="show ? 'Hide secret' : 'Show secret'">
+        <span x-show="!show">{{ icon "eye" "h-4 w-4" }}</span>
+        <span x-show="show" x-cloak>{{ icon "eye-off" "h-4 w-4" }}</span>
+      </button>
+    </div>
+  {{- else if eq $widget "path" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="text" value="{{ .Value }}"
+      class="{{ $inputCls }} font-mono"
+      {{ if $pattern }}pattern="{{ $pattern }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "url" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="text" inputmode="url"
+      value="{{ .Value }}" class="{{ $inputCls }}"
+      {{ if $pattern }}pattern="{{ $pattern }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else if eq $widget "number" -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="number" value="{{ .Value }}"
+      class="{{ $inputCls }} font-mono"
+      {{ if $min }}min="{{ $min }}"{{ end }}
+      {{ if $max }}max="{{ $max }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- else -}}
+    <input id="{{ $id }}" name="{{ $name }}" type="text" value="{{ .Value }}"
+      class="{{ $inputCls }}"
+      {{ if $pattern }}pattern="{{ $pattern }}"{{ end }}
+      {{ if .Required }}required{{ end }}>
+  {{- end -}}
+  {{- if $unit -}}
+    <span class="text-text-muted text-sm">{{ $unit }}</span>
+  {{- end -}}
+  </div>
+
+  {{- if $err -}}
+    <div role="alert" class="mt-1 text-xs text-danger">{{ $err }}</div>
+  {{- end -}}
+</div>
+{{- end -}}

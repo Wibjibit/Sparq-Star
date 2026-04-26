@@ -1,0 +1,63 @@
+{{- define "layouts/base.html" -}}
+<!doctype html>
+<html lang="en" data-theme="sparq-dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ .CSRFToken }}">
+  <title>{{ block "title" . }}{{ .Title }} &middot; Sparq{{ end }}</title>
+  <script>
+    // No-FOUC theme bootstrap. Runs before CSS paints so the correct theme
+    // attribute is already set on <html>. Keep in sync with assets/js/sparq.js.
+    (function () {
+      try {
+        var t = localStorage.getItem("sparq-theme");
+        if (t === "sparq-light" || t === "sparq-dark") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/dist/sparq.css">
+  <style>
+    [x-cloak] { display: none !important; }
+    [data-theme="sparq-dark"] .theme-icon-moon,
+    [data-theme="sparq-light"] .theme-icon-sun { display: none; }
+    .skip-link:not(:focus) {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0);
+      white-space: nowrap; border: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-bg text-text">
+  {{ template "partials/_skip_link.html" . }}
+
+  <div class="flex min-h-screen">
+    {{ template "partials/_sidebar.html" . }}
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      {{ template "partials/_topbar.html" . }}
+
+      {{ block "page_nav" . }}{{ end }}
+
+      <main id="main" class="min-w-0 flex-1 px-6 py-6" tabindex="-1">
+        <div id="sparq-live" aria-live="polite" aria-atomic="false" class="sr-only"></div>
+        {{ block "content" . }}{{ end }}
+      </main>
+
+      <footer class="border-t border-border bg-surface px-4 py-2 text-xs text-text-subtle">
+        <span>Sparq {{ version }}</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/assets/js/htmx.min.js" defer></script>
+  <script src="/assets/js/alpine.min.js" defer></script>
+  <script src="/assets/js/sparq.js" defer></script>
+  <script src="/assets/js/sparq-sse.js" defer></script>
+</body>
+</html>
+{{- end -}}

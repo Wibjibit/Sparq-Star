@@ -1,0 +1,33 @@
+{{- /*
+  diff_preview.html
+
+  Legacy data: { Before, After string }
+  Extended data adds: UnifiedDiff string, Secrets []string
+  Extended fields accessed via `field` helper so older callers still work.
+*/ -}}
+{{- define "partials/diff_preview.html" -}}
+{{- $unified := field "UnifiedDiff" . -}}
+{{- if $unified -}}
+  <div>
+    <div class="text-xs font-medium text-text-muted mb-2 uppercase tracking-wide">Proposed diff</div>
+    <pre class="text-xs font-mono bg-surface-2 p-4 rounded-lg border border-border overflow-auto max-h-96 whitespace-pre">{{ $unified }}</pre>
+  </div>
+{{- else if and (eq .Before "") (eq .After "") -}}
+  <div class="flex flex-col items-center justify-center gap-3 py-12 text-center rounded-xl border border-dashed border-border bg-surface/50">
+    {{ icon "info" "h-8 w-8 text-text-subtle" }}
+    <div class="text-sm font-medium text-text">No changes staged</div>
+    <div class="text-xs text-text-muted">Edits will appear here for review before they are applied.</div>
+  </div>
+{{- else -}}
+  <div class="grid grid-cols-2 gap-4">
+    <div>
+      <div class="text-xs font-medium text-text-muted mb-2 uppercase tracking-wide">Current</div>
+      <pre class="text-xs font-mono bg-surface-2 p-4 rounded-lg border border-border overflow-auto max-h-64">{{ .Before }}</pre>
+    </div>
+    <div>
+      <div class="text-xs font-medium text-text-muted mb-2 uppercase tracking-wide">Proposed</div>
+      <pre class="text-xs font-mono bg-surface-2 p-4 rounded-lg border border-border overflow-auto max-h-64">{{ .After }}</pre>
+    </div>
+  </div>
+{{- end -}}
+{{- end -}}

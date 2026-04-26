@@ -1,0 +1,23 @@
+{{- /*
+  _empty.html — Agent C (partials)
+
+  Data: { Icon, Title, Subtitle, ActionLabel, ActionHref string }
+
+  Centred empty state with a large icon (defaults to "info"), a title,
+  a muted subtitle, and an optional primary action button. Safe to
+  render with zero-value input.
+*/ -}}
+{{- define "partials/_empty.html" -}}
+{{- $ic := .Icon -}}
+{{- if eq $ic "" -}}{{- $ic = "info" -}}{{- end -}}
+<div class="flex flex-col items-center justify-center gap-4 py-16 text-center">
+  {{ icon $ic "h-12 w-12 text-text-muted" }}
+  <div class="text-lg font-semibold text-text">{{ .Title }}</div>
+  {{- if .Subtitle -}}
+    <div class="text-sm text-text-muted max-w-md">{{ .Subtitle }}</div>
+  {{- end -}}
+  {{- if .ActionLabel -}}
+    <a href="{{ .ActionHref }}" class="btn btn-primary btn-sm">{{ .ActionLabel }}</a>
+  {{- end -}}
+</div>
+{{- end -}}

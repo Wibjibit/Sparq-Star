@@ -1,0 +1,35 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold text-text">Daemon configuration</h2>
+    <p class="text-sm text-text-muted">Edit the INI files used by each G4KLX daemon. Changes are validated, diffed, and applied atomically.</p>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-border bg-surface">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-border text-xs uppercase tracking-wide text-text-subtle">
+        <tr>
+          <th class="px-4 py-2">Daemon</th>
+          <th class="px-4 py-2">Status</th>
+          <th class="px-4 py-2 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{- range .Daemons -}}
+        <tr class="border-b border-border last:border-0 hover:bg-surface-2">
+          <td class="px-4 py-2 font-medium text-text">{{ .Name }}</td>
+          <td class="px-4 py-2">
+            {{ template "partials/status_pill.html" (dict "Label" "idle" "State" "idle") }}
+          </td>
+          <td class="px-4 py-2 text-right">
+            <a href="{{ .Href }}" class="text-xs text-brand hover:underline">Edit &rarr;</a>
+          </td>
+        </tr>
+        {{- end -}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{- end -}}

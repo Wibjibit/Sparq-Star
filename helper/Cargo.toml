@@ -16,17 +16,31 @@ name = "sparq_helper"
 path = "src/lib.rs"
 
 [dependencies]
-tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "signal", "sync", "time", "process"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"
 anyhow = "1"
+tempfile = "3"
+# Hostlist refresh pipeline (commands::hostlists). Pure-Rust TLS is
+# mandatory: we never link openssl so cross-compiles for the Pi stay
+# CGO-free end-to-end (`bzip2-rs` is the pure-Rust bunzip2 decoder, no
+# libbz2 required). `ureq`'s `tls` feature is already pure-Rust
+# (rustls + webpki-roots); we keep `default-features = false` so we
+# don't accidentally drag in cookies or charset detection.
+ureq = { version = "2", default-features = false, features = ["tls"] }
+bzip2-rs = "0.1"
+tar = { version = "0.4", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.29", default-features = false, features = ["user", "fs"] }
 
 [dev-dependencies]
-tempfile = "3"
+# Pure-Rust bzip2 *encoder* used by the hostlists integration test to
+# fabricate a bundle on-the-fly. Production code only decodes
+# (`bzip2-rs`) — keeping this crate dev-only means the shipped binary
+# stays exactly as before.
+banzai = "0.3"
 
 [profile.release]
 lto = "thin"

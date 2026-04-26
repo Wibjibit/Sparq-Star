@@ -1,0 +1,100 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-6"
+         x-data="{
+           tab: 'dcs',
+           links: {{ if .Links }}{{ .Links | printf "%v" | len }}{{ else }}0{{ end }},
+           linkRows: [],
+           connect() {
+             const es = new EventSource('/events/dstar');
+             es.addEventListener('dstar.link', (e) => {
+               const s = JSON.parse(e.data);
+               this.upsert(s);
+             });
+             es.addEventListener('dstar.unlink', (e) => {
+               const s = JSON.parse(e.data);
+               this.linkRows = this.linkRows.filter(r => r.rptr !== s.rptr);
+             });
+           },
+           upsert(s) {
+             const i = this.linkRows.findIndex(r => r.rptr === s.rptr);
+             if (i >= 0) this.linkRows[i] = s;
+             else this.linkRows.push(s);
+           }
+         }"
+         x-init="connect()">
+
+  <div class="flex items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">D-STAR</h2>
+    {{ template "partials/mode_pill.html" (dict "Mode" "dstar" "State" "idle") }}
+  </div>
+
+  <div class="flex items-center gap-3">
+    <form method="post" action="/api/v1/modes/dstar/enable" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
+      <button type="submit" class="btn btn-sm btn-primary">Enable</button>
+    </form>
+    <form method="post" action="/api/v1/modes/dstar/disable" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
+      <button type="submit" class="btn btn-sm btn-ghost">Disable</button>
+    </form>
+  </div>
+
+  <div class="card bg-base-200 p-4">
+    <h3 class="font-semibold mb-2">Current Links</h3>
+    <template x-if="linkRows.length === 0">
+      <p class="text-sm text-text-subtle">No active reflector links.</p>
+    </template>
+    <ul class="space-y-1">
+      <template x-for="row in linkRows" :key="row.rptr">
+        <li class="font-mono text-sm flex gap-4">
+          <span x-text="row.rptr"></span>
+          <span class="opacity-60">&rarr;</span>
+          <span x-text="row.refl" class="font-semibold"></span>
+          <span class="text-xs opacity-60" x-text="row.protocol + ' / ' + row.dir"></span>
+        </li>
+      </template>
+      {{ range .Links }}
+      <li class="font-mono text-sm flex gap-4">
+        <span>{{ .Rptr }}</span>
+        <span class="opacity-60">&rarr;</span>
+        <span class="font-semibold">{{ .Refl }}</span>
+        <span class="text-xs opacity-60">{{ .Protocol }} / {{ .Dir }}</span>
+      </li>
+      {{ end }}
+    </ul>
+  </div>
+
+  <div class="card bg-base-200 p-4">
+    <h3 class="font-semibold mb-3">Reflector Picker</h3>
+    <div role="tablist" class="tabs tabs-boxed mb-3">
+      {{ range .Families }}
+      <a role="tab" class="tab" :class="tab === '{{ .Slug }}' ? 'tab-active' : ''"
+         @click.prevent="tab = '{{ .Slug }}'"
+         href="#">{{ .Label }}</a>
+      {{ end }}
+    </div>
+
+    {{ range .Families }}
+    <div x-show="tab === '{{ .Slug }}'"
+         hx-get="/api/v1/hostlists/{{ .Hostset }}"
+         hx-trigger="intersect once"
+         hx-swap="innerHTML"
+         class="text-sm text-text-subtle">
+      Loading {{ .Label }} reflectors from {{ .Hostset }}...
+    </div>
+    {{ end }}
+
+    <div class="mt-4 flex items-center gap-2">
+      <button type="button"
+              class="btn btn-sm btn-disabled"
+              disabled
+              title="{{ .LinkDeferredReason }}">
+        Link (deferred)
+      </button>
+      <span class="text-xs text-text-subtle">{{ .LinkDeferredReason }}</span>
+    </div>
+  </div>
+</section>
+{{- end -}}

@@ -1,0 +1,194 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-6" x-data="m17Page()" x-init="init()">
+  <div class="flex items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">M17</h2>
+    {{ template "partials/mode_pill.html" (dict "Mode" "m17" "State" "idle") }}
+    <span class="text-xs text-muted" x-text="portKnown ? 'RemoteCommand port ready' : 'RemoteCommand port not configured'"></span>
+  </div>
+
+  <div class="card bg-surface shadow-sm" x-show="!portKnown">
+    <div class="card-body">
+      <h3 class="card-title text-sm">M17Gateway RemoteCommand not configured</h3>
+      <p class="text-sm text-muted">
+        Set <code>[Remote Commands] Port</code> in the
+        <a class="link" href="/config/m17gateway">M17Gateway configuration editor</a>
+        before linking to a reflector.
+      </p>
+    </div>
+  </div>
+
+  <div class="card bg-surface shadow-sm">
+    <div class="card-body space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="card-title text-sm">Mode enablement</h3>
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="enabled ? 'btn-success' : 'btn-outline'"
+          :disabled="busy"
+          @click="toggleEnabled()">
+          <span x-text="enabled ? 'Enabled' : 'Disabled'"></span>
+        </button>
+      </div>
+      <p class="text-xs text-muted">
+        Toggle creates or removes <code>/etc/m17_paused</code> via the helper's
+        <code>ModeFlagSet</code> verb.
+      </p>
+    </div>
+  </div>
+
+  <div class="card bg-surface shadow-sm">
+    <div class="card-body space-y-3">
+      <h3 class="card-title text-sm">Reflector link</h3>
+      <p class="text-xs text-muted">
+        M17 does not ship a bundled hostlist. Enter the reflector designator
+        directly (e.g. <code>M17-USA</code>). Up to 32 characters,
+        letters, digits, underscore or hyphen only.
+      </p>
+
+      <form
+        class="flex flex-wrap items-end gap-2"
+        @submit.prevent="linkTarget()">
+        <label class="form-control w-full max-w-xs">
+          <div class="label">
+            <span class="label-text text-xs">Target reflector</span>
+          </div>
+          <input
+            type="text"
+            name="target"
+            x-model="target"
+            pattern="[A-Za-z0-9_\-]{1,32}"
+            maxlength="32"
+            required
+            placeholder="M17-USA"
+            class="input input-bordered input-sm"
+            autocomplete="off" />
+        </label>
+        <button
+          type="submit"
+          class="btn btn-sm btn-primary"
+          :disabled="busy || !target">
+          Link
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline"
+          :disabled="busy"
+          @click="unlinkTarget()">
+          Unlink
+        </button>
+      </form>
+
+      <div class="text-xs" x-show="status">
+        <span x-text="status"></span>
+      </div>
+      <div class="text-xs text-error" x-show="errorMsg">
+        <span x-text="errorMsg"></span>
+      </div>
+
+      <div class="text-xs text-muted" x-show="linked">
+        Linked to <span class="font-mono" x-text="linkedTarget"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function m17Page() {
+      return {
+        enabled: false,
+        busy: false,
+        target: '',
+        linked: false,
+        linkedTarget: '',
+        portKnown: false,
+        status: '',
+        errorMsg: '',
+        csrf: {{ .CSRFToken }},
+        es: null,
+
+        init() {
+          try {
+            this.es = new EventSource('/events/m17');
+            this.es.addEventListener('m17.snapshot', (e) => {
+              try {
+                const snap = JSON.parse(e.data);
+                this.portKnown = !!snap.port_known;
+                if (typeof snap.linked === 'boolean') this.linked = snap.linked;
+                if (typeof snap.enabled === 'boolean') this.enabled = snap.enabled;
+                if (snap.target) this.linkedTarget = snap.target;
+              } catch (err) { /* ignore */ }
+            });
+            this.es.addEventListener('link.state', (e) => {
+              try {
+                const st = JSON.parse(e.data);
+                if (typeof st.linked === 'boolean') this.linked = st.linked;
+                if (st.target) this.linkedTarget = st.target;
+              } catch (err) { /* ignore */ }
+            });
+          } catch (err) {
+            this.errorMsg = 'SSE unsupported';
+          }
+        },
+
+        async post(path, body) {
+          this.busy = true;
+          this.errorMsg = '';
+          try {
+            const headers = { 'X-CSRF-Token': this.csrf };
+            let init = { method: 'POST', headers };
+            if (body) {
+              headers['Content-Type'] = 'application/json';
+              init.body = JSON.stringify(body);
+            }
+            const r = await fetch(path, init);
+            const text = await r.text();
+            let data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch {}
+            if (!r.ok) {
+              this.errorMsg = (data && data.error) || ('HTTP ' + r.status);
+              return null;
+            }
+            return data;
+          } catch (err) {
+            this.errorMsg = String(err);
+            return null;
+          } finally {
+            this.busy = false;
+          }
+        },
+
+        async toggleEnabled() {
+          const want = !this.enabled;
+          const res = await this.post(want ? '/api/v1/modes/m17/enable'
+                                           : '/api/v1/modes/m17/disable');
+          if (res) {
+            this.enabled = !!res.enabled;
+            this.status = this.enabled ? 'Enabled' : 'Disabled';
+          }
+        },
+
+        async linkTarget() {
+          if (!this.target) return;
+          const res = await this.post('/api/v1/modes/m17/link', { target: this.target });
+          if (res) {
+            this.linked = !!res.linked;
+            this.linkedTarget = res.target || this.target;
+            this.status = 'Linked to ' + this.linkedTarget;
+          }
+        },
+
+        async unlinkTarget() {
+          const res = await this.post('/api/v1/modes/m17/unlink');
+          if (res) {
+            this.linked = false;
+            this.linkedTarget = '';
+            this.status = 'Unlinked';
+          }
+        },
+      };
+    }
+  </script>
+</section>
+{{- end -}}

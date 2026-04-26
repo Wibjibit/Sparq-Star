@@ -1,0 +1,6 @@
+22 28 0:21 / /sys rw,nosuid,nodev,noexec,relatime shared:7 - sysfs sysfs rw
+28 1 179:2 / / rw,noatime shared:1 - ext4 /dev/mmcblk0p2 rw,errors=remount-ro
+29 28 179:1 / /boot rw,relatime shared:42 - vfat /dev/mmcblk0p1 rw
+31 28 0:30 / /run rw,nosuid,nodev shared:5 - tmpfs tmpfs rw,size=740720k,mode=755
+40 28 8:16 / /mnt/data rw,relatime shared:50 - btrfs /dev/sdb1 rw
+41 28 0:44 / /overlay-root rw,noatime shared:60 - overlay overlay rw,lowerdir=/lower

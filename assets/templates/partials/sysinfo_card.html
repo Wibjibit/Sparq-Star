@@ -1,0 +1,302 @@
+{{- /*
+  sysinfo_card.html — Phase 6a Agent B
+
+  Renders the live host-telemetry widget. All fields start blank and are
+  populated by an Alpine x-data component (sysinfoCard) that subscribes
+  to /events/system and patches DOM state on incoming events:
+
+    system.load    → cpu load averages, memory bar, per-mount disk bars, uptime
+    system.temp    → cpu temperature (millic → °C)
+    system.net     → per-interface rx/tx counters (cumulative bytes)
+    system.version → kernel, hostname, daemon versions table
+
+  No server-side data required — the template renders empty scaffolding.
+*/ -}}
+{{- define "partials/sysinfo_card.html" -}}
+<section
+  id="sparq-sysinfo"
+  x-data="sysinfoCard()"
+  x-init="init()"
+  class="rounded-xl border border-border bg-surface p-5 space-y-5">
+
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      {{ icon "system" "h-4 w-4 text-text-muted" }}
+      <h3 class="text-sm font-semibold text-text">System information</h3>
+    </div>
+    <div class="flex items-center gap-2 text-xs"
+         x-bind:class="connected ? 'text-ok' : 'text-warn'">
+      <span class="inline-block h-2 w-2 rounded-full"
+            x-bind:class="connected ? 'bg-ok' : 'bg-warn'"></span>
+      <span x-text="connected ? 'live' : 'reconnecting'"></span>
+    </div>
+  </div>
+
+  <template x-if="!connected && errorMessage">
+    <div class="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
+      <span x-text="errorMessage"></span>
+    </div>
+  </template>
+
+  <div class="grid gap-5 md:grid-cols-2">
+    <div class="space-y-4">
+      <div>
+        <div class="mb-1 flex items-center justify-between">
+          <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            {{ icon "cpu" "h-3 w-3" }} CPU
+          </span>
+          <span class="font-mono text-xs text-text-subtle" x-text="cpu.count ? (cpu.count + ' cores') : ''"></span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-md bg-bg/40 px-2 py-2">
+            <div class="text-[0.65rem] uppercase text-text-subtle">1m</div>
+            <div class="font-mono text-base text-text" x-text="fmtLoad(cpu.load, 0)">—</div>
+          </div>
+          <div class="rounded-md bg-bg/40 px-2 py-2">
+            <div class="text-[0.65rem] uppercase text-text-subtle">5m</div>
+            <div class="font-mono text-base text-text" x-text="fmtLoad(cpu.load, 1)">—</div>
+          </div>
+          <div class="rounded-md bg-bg/40 px-2 py-2">
+            <div class="text-[0.65rem] uppercase text-text-subtle">15m</div>
+            <div class="font-mono text-base text-text" x-text="fmtLoad(cpu.load, 2)">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-1 flex items-center justify-between">
+          <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            {{ icon "thermometer" "h-3 w-3" }} Temperature
+          </span>
+          <span class="font-mono text-xs text-text" x-text="fmtTemp(temp.cpu_millic)">—</span>
+        </div>
+        <div class="h-2 w-full overflow-hidden rounded-full bg-bg/40">
+          <div class="h-full rounded-full transition-all"
+               x-bind:class="tempColor(temp.cpu_millic)"
+               x-bind:style="{ width: tempPct(temp.cpu_millic) + '%' }"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-1 flex items-center justify-between">
+          <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            {{ icon "database" "h-3 w-3" }} Memory
+          </span>
+          <span class="font-mono text-xs text-text-subtle"
+                x-text="mem.total_mb ? (memUsedMB() + ' / ' + mem.total_mb + ' MB') : ''"></span>
+        </div>
+        <div class="h-2 w-full overflow-hidden rounded-full bg-bg/40">
+          <div class="h-full rounded-full bg-accent transition-all"
+               x-bind:style="{ width: memPct() + '%' }"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+          {{ icon "clock" "h-3 w-3" }} Uptime
+        </div>
+        <div class="font-mono text-sm text-text" x-text="fmtUptime(uptime_seconds)">—</div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+          {{ icon "hard-drive" "h-3 w-3" }} Storage
+        </div>
+        <ul class="space-y-2">
+          <template x-for="d in disk" x-bind:key="d.mount">
+            <li>
+              <div class="mb-1 flex items-center justify-between">
+                <span class="font-mono text-xs text-text" x-text="d.mount"></span>
+                <span class="font-mono text-xs text-text-subtle"
+                      x-text="d.used_mb + ' / ' + d.total_mb + ' MB'"></span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-bg/40">
+                <div class="h-full rounded-full bg-accent"
+                     x-bind:style="{ width: diskPct(d) + '%' }"></div>
+              </div>
+            </li>
+          </template>
+          <li x-show="disk.length === 0" class="text-xs text-text-subtle">No mounts reported yet.</li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+          {{ icon "activity" "h-3 w-3" }} Network
+        </div>
+        <ul class="space-y-1 font-mono text-xs text-text">
+          <template x-for="n in net" x-bind:key="n.name">
+            <li class="flex items-center justify-between">
+              <span x-text="n.name" class="text-text"></span>
+              <span class="text-text-subtle">
+                <span x-text="'rx ' + fmtBytes(n.rx_bytes)"></span>
+                <span class="mx-2 text-text-muted">/</span>
+                <span x-text="'tx ' + fmtBytes(n.tx_bytes)"></span>
+              </span>
+            </li>
+          </template>
+          <li x-show="net.length === 0" class="text-text-subtle">No interfaces reported yet.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="border-t border-border pt-4">
+    <div class="mb-2 flex items-center justify-between">
+      <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+        {{ icon "admin" "h-3 w-3" }} Host
+      </div>
+      <div class="font-mono text-xs text-text-subtle">
+        <span x-text="hostname || ''"></span>
+        <span class="mx-2 text-text-muted" x-show="hostname && kernel">•</span>
+        <span x-text="kernel || ''"></span>
+      </div>
+    </div>
+    <div>
+      <div class="mb-1 text-[0.65rem] uppercase tracking-wide text-text-subtle">Daemon versions</div>
+      <ul class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+        <template x-for="row in versionRows" x-bind:key="row.name">
+          <li class="flex items-center justify-between rounded bg-bg/40 px-2 py-1 font-mono text-xs">
+            <span class="text-text" x-text="row.name"></span>
+            <span class="text-text-subtle" x-text="row.version"></span>
+          </li>
+        </template>
+        <li x-show="versionRows.length === 0" class="text-xs text-text-subtle">
+          Awaiting helper…
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  function sysinfoCard() {
+    return {
+      connected: false,
+      errorMessage: "",
+      cpu: { load: [null, null, null], count: 0 },
+      mem: { total_mb: 0, available_mb: 0 },
+      disk: [],
+      net: [],
+      temp: { cpu_millic: 0 },
+      uptime_seconds: 0,
+      kernel: "",
+      hostname: "",
+      versions: {},
+      es: null,
+      init() {
+        this.subscribe();
+      },
+      subscribe() {
+        try {
+          const es = new EventSource("/events/system");
+          this.es = es;
+          es.onopen = () => {
+            this.connected = true;
+            this.errorMessage = "";
+          };
+          es.onerror = () => {
+            this.connected = false;
+            this.errorMessage = "Helper disconnected — retrying…";
+          };
+          const self = this;
+          es.addEventListener("system.load", function (ev) {
+            try {
+              const d = JSON.parse(ev.data);
+              if (d.cpu) self.cpu = Object.assign({}, self.cpu, d.cpu);
+              if (d.mem) self.mem = d.mem;
+              if (Array.isArray(d.disk)) self.disk = d.disk;
+              if (typeof d.uptime_seconds === "number") self.uptime_seconds = d.uptime_seconds;
+            } catch (e) {}
+          });
+          es.addEventListener("system.temp", function (ev) {
+            try {
+              self.temp = JSON.parse(ev.data);
+            } catch (e) {}
+          });
+          es.addEventListener("system.net", function (ev) {
+            try {
+              const d = JSON.parse(ev.data);
+              if (Array.isArray(d)) self.net = d;
+            } catch (e) {}
+          });
+          es.addEventListener("system.version", function (ev) {
+            try {
+              const d = JSON.parse(ev.data);
+              self.kernel = d.kernel || "";
+              self.hostname = d.hostname || "";
+              self.versions = d.versions || {};
+            } catch (e) {}
+          });
+        } catch (e) {
+          this.connected = false;
+          this.errorMessage = "Unable to open live stream.";
+        }
+      },
+      get versionRows() {
+        const keys = Object.keys(this.versions || {}).sort();
+        return keys.map((k) => ({ name: k, version: this.versions[k] }));
+      },
+      fmtLoad(arr, i) {
+        if (!Array.isArray(arr)) return "—";
+        const v = arr[i];
+        if (v === null || v === undefined) return "—";
+        return Number(v).toFixed(2);
+      },
+      memUsedMB() {
+        if (!this.mem.total_mb) return 0;
+        const used = this.mem.total_mb - (this.mem.available_mb || 0);
+        return Math.max(0, used);
+      },
+      fmtTemp(ms) {
+        if (!ms) return "—";
+        return Math.round(ms / 1000) + "°C";
+      },
+      tempPct(ms) {
+        if (!ms) return 0;
+        const c = ms / 1000;
+        return Math.max(0, Math.min(100, (c / 85) * 100));
+      },
+      tempColor(ms) {
+        if (!ms) return "bg-accent";
+        const c = ms / 1000;
+        if (c >= 80) return "bg-err";
+        if (c >= 70) return "bg-warn";
+        return "bg-accent";
+      },
+      memPct() {
+        if (!this.mem.total_mb) return 0;
+        return Math.max(0, Math.min(100, (this.memUsedMB() / this.mem.total_mb) * 100));
+      },
+      diskPct(d) {
+        if (!d || !d.total_mb) return 0;
+        return Math.max(0, Math.min(100, (d.used_mb / d.total_mb) * 100));
+      },
+      fmtBytes(b) {
+        if (!b || b < 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let i = 0;
+        let v = Number(b);
+        while (v >= 1024 && i < units.length - 1) {
+          v /= 1024;
+          i++;
+        }
+        return (i === 0 ? v.toFixed(0) : v.toFixed(1)) + " " + units[i];
+      },
+      fmtUptime(s) {
+        if (!s || s < 0) return "—";
+        const days = Math.floor(s / 86400);
+        const hours = Math.floor((s % 86400) / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const parts = [];
+        if (days > 0) parts.push(days + "d");
+        if (days > 0 || hours > 0) parts.push(hours + "h");
+        parts.push(mins + "m");
+        return parts.join(" ");
+      }
+    };
+  }
+</script>
+{{- end -}}

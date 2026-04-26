@@ -1,0 +1,31 @@
+# DMR2YSF example configuration
+[YSF Network]
+Callsign=N0CALL
+Id=1234567
+RptAddress=127.0.0.1
+RptPort=42013
+LocalAddress=127.0.0.1
+LocalPort=42014
+FCSRooms=/usr/local/etc/FCSHosts.txt
+Daemon=1
+
+[DMR Network]
+Id=1234567
+Address=127.0.0.1
+Port=62034
+Password=passw0rd
+ColorCode=1
+Slot=2
+
+[DMR Id Lookup]
+File=/usr/local/etc/DMRIds.dat
+Time=24
+
+[Log]
+DisplayLevel=0
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=DMR2YSF
+
+[Enabled]
+Enabled=1

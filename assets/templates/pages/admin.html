@@ -1,0 +1,17 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold text-text">Admin</h2>
+    <p class="text-sm text-text-muted">Optional single-password gate. Trusted-LAN posture — no multi-user, no RBAC.</p>
+  </div>
+
+  <div class="max-w-xl rounded-xl border border-border bg-surface p-5 space-y-3">
+    <h3 class="text-sm font-semibold text-text">Admin password</h3>
+    <p class="text-xs text-text-muted">Setting a password gates access to every write endpoint. It is stored as a bcrypt hash in the Sparq config database.</p>
+    <label class="block text-xs text-text-muted" for="admin-password">Password (not yet configurable)</label>
+    <input id="admin-password" name="admin-password" type="password" class="w-full rounded-md border border-border bg-surface-2 px-3 py-2 text-sm" disabled placeholder="Disabled in Phase 2">
+  </div>
+</section>
+{{- end -}}

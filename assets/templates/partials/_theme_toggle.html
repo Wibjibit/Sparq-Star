@@ -1,0 +1,11 @@
+{{- define "partials/_theme_toggle.html" -}}
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-text hover:bg-surface-2"
+  aria-label="Toggle theme"
+  aria-pressed="false">
+  <span class="theme-icon-sun">{{ icon "sun" "h-4 w-4" }}</span>
+  <span class="theme-icon-moon">{{ icon "moon" "h-4 w-4" }}</span>
+</button>
+{{- end -}}

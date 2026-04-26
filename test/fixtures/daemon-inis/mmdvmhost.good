@@ -1,0 +1,35 @@
+# Representative MMDVMHost fixture for schema round-trip tests.
+# Sparq test fixture; not for live use.
+[General]
+Callsign=N0CALL
+Id=1234567
+Timeout=240
+Duplex=0
+Display=None
+Daemon=1
+
+[Info]
+# Info section describes the hotspot's physical RF parameters.
+RXFrequency=438800000
+TXFrequency=438800000
+Power=1
+Latitude=40.7128
+Longitude=-74.0060
+Height=10
+Location=Brooklyn NY FN20
+Description=Sparq Test Hotspot
+URL=https://example.org/
+
+[Modem]
+Port=/dev/ttyACM0
+Protocol=uart
+
+[DMR]
+Enable=1
+ColorCode=1
+
+[DMR Network]
+Enable=1
+Address=127.0.0.1
+Port=62031
+Password=passw0rd

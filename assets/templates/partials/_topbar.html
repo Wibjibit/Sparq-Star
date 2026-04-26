@@ -1,0 +1,14 @@
+{{- define "partials/_topbar.html" -}}
+<header class="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
+  <div class="min-w-0">
+    <h1 class="truncate text-sm font-semibold text-text">{{ .Title }}</h1>
+    {{ if .Subtitle }}<p class="truncate text-xs text-text-muted">{{ .Subtitle }}</p>{{ end }}
+  </div>
+  <div class="flex items-center gap-2">
+    {{ template "partials/status_pill.html" (dict "Label" "Modem" "State" "ok") }}
+    {{ template "partials/status_pill.html" (dict "Label" "Reflector" "State" "idle") }}
+    {{ template "partials/status_pill.html" (dict "Label" "Temp" "State" "ok") }}
+    {{ template "partials/_theme_toggle.html" . }}
+  </div>
+</header>
+{{- end -}}

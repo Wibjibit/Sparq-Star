@@ -1,0 +1,25 @@
+# APRSGateway example configuration
+[General]
+Callsign=N0CALL
+Daemon=1
+Debug=0
+
+[APRS-IS]
+Server=noam.aprs2.net
+Port=14580
+Password=12345
+Suffix=H
+Description=Sparq hotspot
+
+[Log]
+DisplayLevel=0
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=APRSGateway
+
+[Network]
+Address=127.0.0.1
+Port=8673
+
+[Enabled]
+Enabled=1

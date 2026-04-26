@@ -1,0 +1,138 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section
+  class="space-y-6"
+  x-data="{
+    tab: 'ysf',
+    linked: false,
+    target: '',
+    ysfId: '',
+    fcsId: '',
+    status: '',
+    pattern: /^[0-9]{5}$/,
+    csrf: document.querySelector('meta[name=&quot;csrf-token&quot;]')?.content || '',
+    async post(path, body) {
+      this.status = 'Working...';
+      try {
+        const resp = await fetch(path, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': this.csrf,
+          },
+          body: body ? JSON.stringify(body) : null,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          this.status = (data.error && data.error.message) || ('HTTP ' + resp.status);
+          return false;
+        }
+        this.status = 'OK';
+        return true;
+      } catch (e) {
+        this.status = e.message || 'network error';
+        return false;
+      }
+    },
+    async link() {
+      const id = this.tab === 'ysf' ? this.ysfId : this.fcsId;
+      if (!this.pattern.test(id)) { this.status = 'Reflector id must be exactly 5 digits'; return; }
+      await this.post('/api/v1/modes/ysf/link', { type: this.tab, id: id });
+    },
+    async unlink() { await this.post('/api/v1/modes/ysf/unlink'); },
+    async enable() { await this.post('/api/v1/modes/ysf/enable'); },
+    async disable() { await this.post('/api/v1/modes/ysf/disable'); },
+  }"
+  x-init="
+    const src = new EventSource('/events/ysf');
+    src.addEventListener('ysf.link', (ev) => {
+      try { const d = JSON.parse(ev.data); linked = true; target = d.target || ''; } catch (_) {}
+    });
+    src.addEventListener('ysf.unlink', () => { linked = false; target = ''; });
+    src.addEventListener('ysf.snapshot', (ev) => {
+      try { const d = JSON.parse(ev.data); linked = !!d.linked; target = d.target || ''; } catch (_) {}
+    });
+  ">
+
+  <header class="flex flex-wrap items-center gap-3">
+    <h2 class="text-lg font-semibold text-text">System Fusion (YSF)</h2>
+    <span class="mode-pill mode-ysf" :data-state="linked ? 'linked' : 'unlinked'">
+      <span class="font-mono">YSF</span>
+      <span class="uppercase tracking-wide text-[0.65rem]" x-text="linked ? 'LINKED' : 'UNLINKED'"></span>
+    </span>
+    <span class="ml-auto text-xs text-text-subtle" x-show="target" x-cloak>
+      to <span class="font-mono" x-text="target"></span>
+    </span>
+  </header>
+
+  <section class="rounded-md border border-border bg-surface p-4">
+    <h3 class="mb-2 text-sm font-semibold text-text">Enable</h3>
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn btn-sm" @click="enable()">Enable YSF</button>
+      <button type="button" class="btn btn-sm btn-ghost" @click="disable()">Pause YSF</button>
+      <span class="ml-2 text-xs text-text-muted" x-text="status"></span>
+    </div>
+    <p class="mt-2 text-xs text-text-subtle">
+      Pause writes <code>/etc/ysf_paused</code>; enable clears it. MMDVMHost honours the flag on its next mode rotation.
+    </p>
+  </section>
+
+  <section class="rounded-md border border-border bg-surface p-4">
+    <div class="mb-3 flex items-center gap-2 border-b border-border">
+      <button
+        type="button"
+        class="px-3 py-1.5 text-sm"
+        :class="tab === 'ysf' ? 'border-b-2 border-brand text-text' : 'text-text-muted'"
+        @click="tab = 'ysf'">YSF reflector</button>
+      <button
+        type="button"
+        class="px-3 py-1.5 text-sm"
+        :class="tab === 'fcs' ? 'border-b-2 border-brand text-text' : 'text-text-muted'"
+        @click="tab = 'fcs'">FCS reflector</button>
+    </div>
+
+    <div x-show="tab === 'ysf'" class="space-y-2">
+      <label class="block text-sm">
+        <span class="text-text-muted">YSF reflector id</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{5}"
+          maxlength="5"
+          class="input input-bordered block w-40 font-mono"
+          placeholder="31672"
+          x-model="ysfId">
+      </label>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-sm btn-primary" @click="link()">Link YSF</button>
+        <button type="button" class="btn btn-sm" @click="unlink()">Unlink</button>
+      </div>
+      <p class="text-xs text-text-subtle">
+        Exact 5-digit YSF reflector id (e.g. <code>31672</code>). Sends <code>LinkYSF</code> over YSFGateway's RemoteCommand UDP port.
+      </p>
+    </div>
+
+    <div x-show="tab === 'fcs'" x-cloak class="space-y-2">
+      <label class="block text-sm">
+        <span class="text-text-muted">FCS reflector id</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{5}"
+          maxlength="5"
+          class="input input-bordered block w-40 font-mono"
+          placeholder="00290"
+          x-model="fcsId">
+      </label>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-sm btn-primary" @click="link()">Link FCS</button>
+        <button type="button" class="btn btn-sm" @click="unlink()">Unlink</button>
+      </div>
+      <p class="text-xs text-text-subtle">
+        5-digit FCS room id (e.g. <code>00290</code> for FCS002-90). FCS host list is maintained by YSFGateway itself.
+      </p>
+    </div>
+  </section>
+</section>
+{{- end -}}

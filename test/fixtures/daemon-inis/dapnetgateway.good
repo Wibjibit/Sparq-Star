@@ -1,0 +1,25 @@
+# Representative DAPNETGateway fixture for schema round-trip tests.
+# Note: the canonical INI path is /etc/dapnet, not /etc/dapnetgateway.
+[General]
+Callsign=N0CALL
+RptAddress=127.0.0.1
+RptPort=3800
+LocalAddress=127.0.0.1
+LocalPort=4800
+
+[Log]
+DisplayLevel=0
+FileLevel=2
+FilePath=/var/log/sparq
+FileRoot=DAPNETGateway
+
+[DAPNET]
+# AuthKey is a secret; redacted by the helper before audit log writes.
+Address=dapnet.afu.rwth-aachen.de
+Port=43434
+AuthKey=abc123secretkey
+
+[GPSD]
+Enable=0
+Address=127.0.0.1
+Port=2947

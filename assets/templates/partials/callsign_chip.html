@@ -1,0 +1,20 @@
+{{- /*
+  callsign_chip.html — Agent C (partials)
+
+  Data: { Callsign, Name, Country string }
+
+  Kept deliberately minimal: callsigns appear everywhere, so the chip has
+  no icon and no border. The Country field is reserved for Phase 8 (flag
+  lookups); we emit an empty placeholder span so the markup is stable.
+*/ -}}
+{{- define "partials/callsign_chip.html" -}}
+<span class="inline-flex items-center gap-1 font-mono">
+  <span>{{ .Callsign }}</span>
+  {{- if .Name -}}
+    <span class="text-text-muted text-xs">({{ .Name }})</span>
+  {{- end -}}
+  {{- if .Country -}}
+    <span class="inline-block w-4 h-3 align-middle" data-country="{{ .Country }}" aria-hidden="true"></span>
+  {{- end -}}
+</span>
+{{- end -}}

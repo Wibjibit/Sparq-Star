@@ -1,0 +1,33 @@
+# Representative DGIdGateway fixture for schema round-trip tests.
+[General]
+Callsign=N0CALL
+Suffix=RPT
+Id=1234567
+RptAddress=127.0.0.1
+RptPort=3200
+LocalAddress=127.0.0.1
+LocalPort=4200
+RFHangTime=20
+NetHangTime=20
+Bleep=1
+Daemon=1
+
+[Info]
+# Info section describes the RF beacon parameters.
+RXFrequency=438800000
+TXFrequency=438800000
+Power=1
+Description=Sparq Test
+
+[Log]
+DisplayLevel=0
+FileLevel=1
+FilePath=/var/log/sparq
+FileRoot=DGIdGateway
+FileRotate=1
+
+[YSF Network]
+Hosts=/usr/local/etc/YSFHosts.txt
+
+[Enabled]
+Enabled=1

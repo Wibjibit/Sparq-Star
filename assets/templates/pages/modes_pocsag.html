@@ -1,0 +1,73 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4" x-data="{ enabled: true, messages: [] }"
+         x-init="(() => {
+           const es = new EventSource('/events/pocsag');
+           es.addEventListener('pocsag.message', (ev) => {
+             try { messages.unshift(JSON.parse(ev.data)); if (messages.length > 50) messages.pop(); } catch (e) {}
+           });
+         })()">
+  <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <h2 class="text-lg font-semibold text-text">POCSAG</h2>
+      {{ template "partials/mode_pill.html" (dict "Mode" "pocsag" "State" "idle") }}
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-sm text-muted" x-text="enabled ? 'Enabled' : 'Paused'"></span>
+      <button type="button"
+              class="btn btn-sm"
+              :class="enabled ? 'btn-success' : 'btn-outline'"
+              x-on:click="(async () => {
+                const path = enabled ? '/api/v1/modes/pocsag/disable' : '/api/v1/modes/pocsag/enable';
+                const r = await fetch(path, { method: 'POST', headers: { 'X-CSRF-Token': '{{ .CSRFToken }}' } });
+                if (r.ok) enabled = !enabled;
+              })()">
+        <span x-text="enabled ? 'Disable' : 'Enable'"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card bg-surface border border-border">
+    <div class="card-body">
+      <h3 class="card-title text-base">DAPNET bridge</h3>
+      <p class="text-sm text-muted">
+        DAPNETGateway forwards pages from the DAPNET network to this hotspot.
+        POCSAG is push-only &mdash; there is no reflector to link to, so
+        there is no link / unlink action here.
+      </p>
+    </div>
+  </div>
+
+  <div class="card bg-surface border border-border">
+    <div class="card-body">
+      <h3 class="card-title text-base">Recent messages</h3>
+      <template x-if="messages.length === 0">
+        <p class="text-sm text-muted">Waiting for incoming pages&hellip;</p>
+      </template>
+      <div class="overflow-x-auto" x-show="messages.length > 0">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Slot</th>
+              <th>RIC</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="m in messages" :key="m.time_utc + ':' + m.ric + ':' + m.text">
+              <tr>
+                <td class="font-mono text-xs" x-text="m.time_utc"></td>
+                <td class="text-xs" x-text="m.slot"></td>
+                <td class="font-mono text-xs" x-text="m.ric"></td>
+                <td class="text-sm break-words" x-text="m.text"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{{- end -}}

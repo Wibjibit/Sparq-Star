@@ -1,0 +1,26 @@
+# YSF2P25 example configuration
+[Info]
+RXFrequency=433450000
+TXFrequency=433450000
+Description=Sparq bridge
+
+[YSF Network]
+Callsign=N0CALL
+Suffix=ND
+DstAddress=127.0.0.1
+DstPort=42000
+LocalAddress=127.0.0.1
+LocalPort=42015
+EnableWiresX=1
+RemoteGateway=0
+Daemon=1
+
+[P25 Network]
+Id=1234567
+NAC=659
+Address=127.0.0.1
+Port=42020
+DstId=10100
+
+[Enabled]
+Enabled=1

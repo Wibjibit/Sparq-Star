@@ -1,0 +1,43 @@
+{{- /*
+  mode_pill.html — Agent C (partials)
+
+  Data: { Mode, State string }
+    Mode  ∈ {"dmr","dstar","ysf","p25","nxdn","m17","pocsag"}
+    State ∈ {"linked","unlinked","error","idle"}
+
+  Safe to render with zero-value inputs: an unknown mode collapses to the
+  neutral ".mode-pill" base class (no ".mode-*" modifier); an unknown state
+  yields no icon but still sets `data-state`.
+*/ -}}
+{{- define "partials/mode_pill.html" -}}
+{{- $mode := .Mode -}}
+{{- $state := .State -}}
+{{- $display := "" -}}
+{{- if eq $mode "dmr" -}}{{- $display = "DMR" -}}
+{{- else if eq $mode "dstar" -}}{{- $display = "D-Star" -}}
+{{- else if eq $mode "ysf" -}}{{- $display = "YSF" -}}
+{{- else if eq $mode "p25" -}}{{- $display = "P25" -}}
+{{- else if eq $mode "nxdn" -}}{{- $display = "NXDN" -}}
+{{- else if eq $mode "m17" -}}{{- $display = "M17" -}}
+{{- else if eq $mode "pocsag" -}}{{- $display = "POCSAG" -}}
+{{- end -}}
+<span class="mode-pill{{ if $display }} mode-{{ $mode }}{{ end }}" data-state="{{ $state }}">
+  {{- if eq $state "linked" -}}
+    {{ icon "activity" "h-3 w-3 inline call-pulse" }}
+    <span class="font-mono">{{ if $display }}{{ $display }}{{ else }}{{ $mode }}{{ end }}</span>
+    {{ icon "link" "h-3 w-3 inline" }}
+    <span class="uppercase tracking-wide text-[0.65rem]">LINKED</span>
+  {{- else if eq $state "unlinked" -}}
+    <span class="font-mono">{{ if $display }}{{ $display }}{{ else }}{{ $mode }}{{ end }}</span>
+    {{ icon "unlink" "h-3 w-3 inline" }}
+    <span class="uppercase tracking-wide text-[0.65rem]">UNLINKED</span>
+  {{- else if eq $state "error" -}}
+    {{ icon "alert-triangle" "h-3 w-3 inline" }}
+    <span class="font-mono">{{ if $display }}{{ $display }}{{ else }}{{ $mode }}{{ end }}</span>
+    <span class="uppercase tracking-wide text-[0.65rem]">ERROR</span>
+  {{- else -}}
+    <span class="font-mono">{{ if $display }}{{ $display }}{{ else }}{{ $mode }}{{ end }}</span>
+    <span class="uppercase tracking-wide text-[0.65rem] text-text-subtle">IDLE</span>
+  {{- end -}}
+</span>
+{{- end -}}

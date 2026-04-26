@@ -15,9 +15,14 @@ dist/
 target/
 *.deb
 
+# Node / Tailwind v4 CLI (build-time only; never shipped)
+/node_modules/
+npm-debug.log*
+
 # Editor / OS
 .idea/
 .vscode/
+.claude/
 *.swp
 .DS_Store
 Thumbs.db

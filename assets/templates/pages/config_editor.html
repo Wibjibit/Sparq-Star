@@ -1,0 +1,69 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="space-y-4" x-data="{ tab: 'simple' }">
+  <div>
+    <h2 class="text-lg font-semibold text-text">{{ .Config.Label }} configuration</h2>
+    <p class="text-sm text-text-muted">Values are validated and diffed before they are written to the daemon's INI file.</p>
+  </div>
+
+  <div role="tablist" class="flex gap-1 border-b border-border">
+    <button role="tab" type="button" class="px-3 py-2 text-sm border-b-2"
+      :class="tab === 'simple' ? 'border-brand text-text' : 'border-transparent text-text-muted'"
+      @click="tab = 'simple'">Simple</button>
+    <button role="tab" type="button" class="px-3 py-2 text-sm border-b-2"
+      :class="tab === 'advanced' ? 'border-brand text-text' : 'border-transparent text-text-muted'"
+      @click="tab = 'advanced'">Advanced</button>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-[1fr_420px]">
+    <form class="rounded-xl border border-border bg-surface p-5"
+          hx-put="/api/v1/config/{{ .Config.Name }}"
+          hx-target="#apply-result"
+          hx-swap="innerHTML">
+      {{- range .Config.Sections -}}
+        {{- $section := .Name -}}
+        <div class="mb-4">
+          <h3 class="text-sm font-semibold text-text mb-2">{{ .Label }}</h3>
+          {{- range .Fields -}}
+            <div x-show="tab === '{{ if .Simple }}simple{{ else }}advanced{{ end }}'">
+              {{ template "partials/schema_field.html" (dict
+                "Name"     (printf "%s.%s" $section .INIKey)
+                "Label"    .Label
+                "Type"     (printf "%s" .Type)
+                "Value"    .Value
+                "Help"     .Help
+                "Widget"   (printf "%s" .Widget)
+                "Enum"     .Enum
+                "Min"      .Min
+                "Max"      .Max
+                "Pattern"  .Pattern
+                "Unit"     .Unit
+                "Shared"   .Shared
+                "Required" .Required
+                "Secret"   .Secret
+                "Error"    .Error) }}
+            </div>
+          {{- end -}}
+        </div>
+      {{- end -}}
+
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button type="button" class="rounded-md border border-border px-3 py-1.5 text-sm"
+          hx-post="/api/v1/config/{{ .Config.Name }}/preview"
+          hx-target="#diff-pane"
+          hx-swap="innerHTML"
+          hx-headers='{"Accept":"text/html"}'>Preview changes</button>
+        <button type="submit" class="rounded-md bg-brand px-3 py-1.5 text-sm text-white">Apply</button>
+      </div>
+    </form>
+
+    <aside class="space-y-4">
+      <div id="diff-pane">
+        {{ template "partials/diff_preview.html" (dict "Before" "" "After" "") }}
+      </div>
+      <div id="apply-result" class="text-sm text-text-muted"></div>
+    </aside>
+  </div>
+</section>
+{{- end -}}

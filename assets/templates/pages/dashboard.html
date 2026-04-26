@@ -1,0 +1,31 @@
+{{- define "title" -}}{{ .Title }} &middot; Sparq{{- end -}}
+
+{{- define "content" -}}
+<section class="grid gap-6 lg:grid-cols-[2fr_1fr]">
+  <div class="space-y-4">
+    <div class="rounded-xl border border-border bg-surface p-5">
+      <h2 class="text-lg font-semibold text-text">Welcome to Sparq</h2>
+      <p class="mt-1 text-sm text-text-muted">Your hotspot at a glance. Live call activity streams in over SSE (<code class="font-mono text-xs">/events/calls</code>).</p>
+    </div>
+
+    <section id="sparq-active-call" class="card bg-surface rounded-2xl shadow-float" data-active="false">
+      <div class="card-body p-6">
+        <div class="flex flex-col items-center justify-center gap-3 py-10 text-center">
+          {{ icon "radio-tower" "h-10 w-10 text-text-subtle" }}
+          <div class="text-sm font-medium text-text">No active call</div>
+          <div class="text-xs text-text-muted">Waiting for RF or network traffic.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="space-y-4">
+    <div class="rounded-xl border border-border bg-surface p-4">
+      <h3 class="mb-3 text-sm font-semibold text-text">Last heard</h3>
+      <ul id="sparq-last-heard" class="list-none">
+        <li class="py-6 text-center text-xs text-text-muted">No recent activity.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{{- end -}}

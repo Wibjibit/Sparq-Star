@@ -1,0 +1,25 @@
+# DMR2NXDN example configuration
+[NXDN Network]
+Callsign=N0CALL
+Id=12345
+RAN=1
+DstAddress=127.0.0.1
+DstPort=14020
+LocalAddress=127.0.0.1
+LocalPort=14021
+Daemon=1
+
+[DMR Network]
+Id=1234567
+Address=127.0.0.1
+Port=62036
+Password=passw0rd
+Slot=2
+ColorCode=1
+
+[DMR Id Lookup]
+File=/usr/local/etc/DMRIds.dat
+Time=24
+
+[Enabled]
+Enabled=1
