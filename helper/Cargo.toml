@@ -33,7 +33,7 @@ bzip2-rs = "0.1"
 tar = { version = "0.4", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.29", default-features = false, features = ["user", "fs"] }
+nix = { version = "0.31", default-features = false, features = ["user", "fs"] }
 
 [dev-dependencies]
 # Pure-Rust bzip2 *encoder* used by the hostlists integration test to
